@@ -141,8 +141,8 @@ export function ContactForm() {
     const emailResult = await sendContactEmail(result.data).catch(() => ({ success: false }));
 
     if (emailResult.success) {
-      // Conversion "formulario enviado" en GA4.
-      trackEvent("generate_lead");
+      // Conversion que pidio la agencia de marketing (nombre y forma fijos, los lee GTM).
+      trackEvent("formulario_enviado", { formulario: "demo" });
       dispatch({ type: "SUBMIT_SUCCESS", message: t("success") });
     } else {
       dispatch({ type: "SUBMIT_ERROR", message: t("error") });
