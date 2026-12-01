@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
+import { Gtm } from "@/components/gtm";
 import { PublicHeader } from "@/components/public-header";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function OnboardingLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col bg-gradient-to-br from-secondary via-background to-accent">
+      <Gtm />
       <PublicHeader />
       <main className="flex-1">{children}</main>
     </div>

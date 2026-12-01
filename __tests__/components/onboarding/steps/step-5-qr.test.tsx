@@ -88,6 +88,11 @@ describe('Step5QR', () => {
       step4: step4Data,
     });
     expect(onCreationComplete).toHaveBeenCalledTimes(1);
+    expect((window as unknown as { dataLayer: object[] }).dataLayer).toContainEqual({
+      event: 'registro_completo',
+      plan: 'pro',
+      origen: 'onboarding',
+    });
   });
 
   it('encodes the org join link into the QR', async () => {
@@ -95,6 +100,12 @@ describe('Step5QR', () => {
 
     const qr = await screen.findByTestId('qr-preview');
     expect(qr.textContent).toBe('https://www.puntosclub.com.ar/unirse/7');
+    // sin plan elegido el alta es Trial
+    expect((window as unknown as { dataLayer: object[] }).dataLayer).toContainEqual({
+      event: 'registro_completo',
+      plan: 'trial',
+      origen: 'onboarding',
+    });
   });
 
   it('normalises a null preapproval id to undefined for the action', async () => {

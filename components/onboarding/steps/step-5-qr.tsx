@@ -41,8 +41,8 @@ async function runCreation(
 ): Promise<State> {
   try {
     const result = await completeOnboarding({ step2, plan, mpPreapprovalId: mpPreapprovalId ?? undefined, step4 });
-    // Conversion "registro completado" en GA4 (nombre de evento recomendado por Google).
-    if (result.success && result.data) trackEvent('sign_up');
+    // Conversion de marketing (nombre fijo; GTM la traduce a sign_up/CompleteRegistration).
+    if (result.success && result.data) trackEvent('registro_completo', { plan: plan ?? 'trial', origen: 'onboarding' });
     return result.success && result.data
       ? { status: 'success', organizationId: result.data.organizationId, orgName: result.data.orgName }
       : { status: 'error', message: result.error ?? tErrors('unexpected') };
