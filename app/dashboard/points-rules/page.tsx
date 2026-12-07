@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { getAllPointsRules } from "@/actions/dashboard/points-rules/actions";
 import { Clubi } from "@/components/dashboard/home/clubi";
 import { PlanFeatureLocked } from "@/components/dashboard/plan/plan-feature-locked";
+import { CampaignsPreview } from "@/components/dashboard/plan/feature-previews";
 import {
   CampaignsCard,
   type Campaign,
@@ -165,7 +166,11 @@ export default async function PointsRulesPage({
 
       <MotherRuleCard rule={mother} />
 
-      {!campaignsAllowed && <PlanFeatureLocked feature="campaigns" />}
+      {!campaignsAllowed && (
+        <PlanFeatureLocked feature="campaigns">
+          <CampaignsPreview />
+        </PlanFeatureLocked>
+      )}
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0">

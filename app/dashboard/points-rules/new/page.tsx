@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { CampaignForm } from "@/components/dashboard/points-rules/campaign-form";
 import { CampaignPageHeader } from "@/components/dashboard/points-rules/campaign-page-header";
 import { PlanFeatureLocked } from "@/components/dashboard/plan/plan-feature-locked";
+import { CampaignsPreview } from "@/components/dashboard/plan/feature-previews";
 import { getActiveOrgIdFilter } from "@/lib/auth/get-active-org-id";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
 import { hasPlanFeature } from "@/lib/plans/usage";
@@ -21,7 +22,11 @@ export default async function NewCampaignPage() {
   }
 
   if (!(await hasPlanFeature(orgIdFilter, "campaigns"))) {
-    return <PlanFeatureLocked feature="campaigns" />;
+    return (
+      <PlanFeatureLocked feature="campaigns">
+        <CampaignsPreview />
+      </PlanFeatureLocked>
+    );
   }
 
   const { data: branchRows } = await supabase

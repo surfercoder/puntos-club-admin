@@ -14,6 +14,14 @@ export const PLAN_ORDER: PlanType[] = ['trial', 'advance', 'pro', 'enterprise'];
 
 export const TOP_PLAN: PlanType = PLAN_ORDER[PLAN_ORDER.length - 1];
 
+/** Clave del nombre de cada plan en el namespace Navigation. */
+export const PLAN_NAME_KEY: Record<PlanType, string> = {
+  trial: 'planTrial',
+  advance: 'planAdvance',
+  pro: 'planPro',
+  enterprise: 'planEnterprise',
+};
+
 /**
  * Chat con Clubi: Pro y superiores (decision de los socios, 17/11/2026).
  * Sin plan conocido no se muestra: cada pregunta consume tokens de Claude.

@@ -12,6 +12,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { usePlanUsage } from '@/components/providers/plan-usage-provider';
+import { PLAN_NAME_KEY } from '@/lib/plans/config';
 import { cn } from '@/lib/utils';
 import type { PlanType } from '@/types/plan';
 
@@ -38,13 +39,6 @@ const planConfig: Record<PlanType, { icon: React.ComponentType<{ className?: str
   },
 };
 
-const planTranslationKey: Record<PlanType, string> = {
-  trial: 'planTrial',
-  advance: 'planAdvance',
-  pro: 'planPro',
-  enterprise: 'planEnterprise',
-};
-
 export function PlanBadge() {
   const { plan, isLoading } = usePlanUsage();
   const { state } = useSidebar();
@@ -55,7 +49,7 @@ export function PlanBadge() {
 
   const config = planConfig[plan];
   const Icon = config.icon;
-  const label = t(planTranslationKey[plan]);
+  const label = t(PLAN_NAME_KEY[plan]);
 
   if (isCollapsed) {
     return (

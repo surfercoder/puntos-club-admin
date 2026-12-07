@@ -12,6 +12,7 @@ import DeleteModal from '@/components/dashboard/beneficiary/delete-modal';
 import { HideButton } from '@/components/dashboard/beneficiary/hide-button';
 import { PlanLimitCreateButton } from '@/components/dashboard/plan/plan-limit-create-button';
 import { PlanFeatureLocked } from '@/components/dashboard/plan/plan-feature-locked';
+import { BeneficiaryMapPreview } from '@/components/dashboard/plan/feature-previews';
 import { hasPlanFeature } from '@/lib/plans/usage';
 import { PlanUsageBadge } from '@/components/dashboard/plan/plan-usage-badge';
 import { PlanUsageBanner } from '@/components/dashboard/plan/plan-usage-banner';
@@ -460,7 +461,9 @@ export default async function BeneficiaryListPage({ searchParams }: PageProps) {
         {mapAllowed ? (
           <BeneficiaryHeatmap points={mapPoints} />
         ) : (
-          <PlanFeatureLocked feature="beneficiary_map" />
+          <PlanFeatureLocked feature="beneficiary_map">
+            <BeneficiaryMapPreview />
+          </PlanFeatureLocked>
         )}
       </div>
     </div>

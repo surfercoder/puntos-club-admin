@@ -36,6 +36,9 @@ jest.mock('@/components/dashboard/organization/club-profile-form', () => ({
 jest.mock('@/components/dashboard/home/gift-illustration', () => ({
   GiftIllustration: () => <div data-testid="gift" />,
 }));
+jest.mock('@/components/dashboard/plan/plan-feature-locked', () => ({
+  PlanFeatureLocked: ({ feature }: { feature: string }) => <div data-testid="locked">{feature}</div>,
+}));
 jest.mock('next/link', () => ({
   __esModule: true,
   default: ({ children, href }: any) => <a href={href}>{children}</a>,

@@ -934,8 +934,17 @@
       "limitReachedDescription": "You have reached the limit of your {plan}. Upgrade your plan to continue creating resources.",
       "goBack": "Go back",
       "upgradeSuffix": "to increase these limits.",
-      "featureLockedTitle": "{feature} is not included in your plan",
-      "featureLockedDescription": "Your current plan does not include {feature}. Upgrade your plan to use it."
+      "featurePreview": {
+        "title": "Available on {plan}",
+        "titleFallback": "Available on higher plans",
+        "cta": "See plans",
+        "allFeatures": "See all features",
+        "benefits": {
+          "beneficiary_map": "Find out which areas your members live in and decide where to open, hand out flyers or run promos.",
+          "campaigns": "Create promotions with extra points by day, time or branch and bring more people to your store.",
+          "white_label": "Show your brand colors in your members' app so the club feels like yours."
+        }
+      }
     },
     "planSettings": {
       "title": "Pick the right plan for your points club",
