@@ -2763,7 +2763,8 @@
       "outOfStock": "This reward is out of stock.",
       "planLimitReached": "You've reached your plan's limit. Upgrade your plan to continue.",
       "purchasePointsSpent": "The points can't be reversed because the member already used them. Cancel the redemption first, or adjust the points manually.",
-      "redemptionNotFound": "We couldn't find that redemption."
+      "redemptionNotFound": "We couldn't find that redemption.",
+      "publishRequirementsNotMet": "Your club doesn't meet all the publishing requirements yet."
     },
     "organization": {
       "createFailed": "We couldn't create the organization. Please try again.",
@@ -3299,5 +3300,50 @@
     "suggestion2": "How are my customers doing this month?",
     "suggestion3": "How do I create a campaign?",
     "error": "I could not connect. Check your connection and try again."
+  },
+  "Publication": {
+    "title": "Publishing status",
+    "unpublished": "Not published",
+    "ready": "Ready to publish",
+    "published": "Published",
+    "publishedHint": "Your club is now visible in the Members app.",
+    "autoUnpublished": "Your club was unpublished: it stopped meeting one or more requirements.",
+    "progress": "{percent}% complete",
+    "count": "{done} of {total} requirements met",
+    "viewRequirements": "See requirements",
+    "viewPending": "See pending requirements",
+    "viewClub": "View club",
+    "popoverTitle": "Publish your club",
+    "popoverDescription": "Meet these requirements to show up in the Members app.",
+    "doneSr": "(done)",
+    "publish": "Publish club",
+    "confirmTitle": "Your club is ready!",
+    "confirmDescription": "You met every requirement. Publish your club so Members can discover it and start enjoying its rewards.",
+    "cancel": "Cancel",
+    "confirmPublish": "Publish my club",
+    "successTitle": "Congratulations! Your club is published.",
+    "successDescription": "Puntos Club Members can now discover your business.",
+    "requirements": {
+      "logo": {
+        "done": "Business logo",
+        "todo": "Upload your business logo"
+      },
+      "description": {
+        "done": "Business description",
+        "todo": "Write your business description"
+      },
+      "branch": {
+        "done": "Active branch",
+        "todo": "Activate a branch with an address"
+      },
+      "points": {
+        "done": "Points assignment",
+        "todo": "Set up points assignment"
+      },
+      "reward": {
+        "done": "Available reward",
+        "todo": "Create a reward"
+      }
+    }
   }
 }

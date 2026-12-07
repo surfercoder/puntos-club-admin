@@ -45,6 +45,7 @@ import { NavProjects } from "@/components/nav-projects"
 import { NavUser } from "@/components/nav-user"
 import { OrgSwitcher, type OrgSwitcherOrg } from "@/components/org-switcher"
 import { PlanBadge } from "@/components/plan-badge"
+import { PublicationStatusCard } from "@/components/publication-status-card"
 import {
   Sidebar,
   SidebarContent,
@@ -230,6 +231,9 @@ export function AppSidebar({
             activeOrgId={activeOrgId}
             onChangeOrg={onChangeOrg}
           />
+        )}
+        {portalMode === "org" && activeOrgId && (userRole === "owner" || userRole === "collaborator") && (
+          <PublicationStatusCard key={activeOrgId} activeOrgId={activeOrgId} />
         )}
       </SidebarHeader>
       <SidebarContent>

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PUBLICATION_CHANGED_EVENT } from "@/lib/publication";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -221,6 +222,7 @@ export function ClubProfileForm({
         return;
       }
       toast.success(t("saved"));
+      window.dispatchEvent(new Event(PUBLICATION_CHANGED_EVENT));
       router.refresh();
     });
   };

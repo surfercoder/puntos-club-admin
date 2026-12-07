@@ -29,6 +29,9 @@ jest.mock('@/components/org-switcher', () => ({
   ),
 }));
 
+jest.mock('@/components/publication-status-card', () => ({
+  PublicationStatusCard: ({ activeOrgId }: { activeOrgId: string }) => <div>publication-card-{activeOrgId}</div>,
+}));
 jest.mock('@/components/plan-badge', () => ({
   PlanBadge: () => <div data-testid="plan-badge">Plan Badge</div>,
 }));
@@ -99,6 +102,15 @@ describe('AppSidebar', () => {
         ['settings', ['generalSettings', 'collaborators', 'profile', 'help']],
       ])
     );
+  });
+
+  it('shows the publication card only to owners and collaborators of the active org', () => {
+    const { rerender } = render(<AppSidebar {...defaultProps} />);
+    expect(screen.getByText('publication-card-org-1')).toBeInTheDocument();
+    rerender(<AppSidebar {...defaultProps} userRole="cashier" />);
+    expect(screen.queryByText(/publication-card/)).not.toBeInTheDocument();
+    rerender(<AppSidebar {...defaultProps} portalMode="admin" />);
+    expect(screen.queryByText(/publication-card/)).not.toBeInTheDocument();
   });
 
   it('renders nav-user with user info', () => {

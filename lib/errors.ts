@@ -68,6 +68,7 @@ export const RPC_TOKENS: [string, ErrorKey][] = [
   ['REDEMPTION_NOT_FOUND', 'rpc.redemptionNotFound'],
   ['PLAN_LIMIT_REACHED', 'rpc.planLimitReached'],
   ['PURCHASE_POINTS_ALREADY_SPENT', 'rpc.purchasePointsSpent'],
+  ['PUBLISH_REQUIREMENTS_NOT_MET', 'rpc.publishRequirementsNotMet'],
 ];
 
 // Claves propias que el codigo de la app lanza a proposito (`throw new

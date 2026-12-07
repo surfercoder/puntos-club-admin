@@ -2763,7 +2763,8 @@
       "outOfStock": "El producto no tiene stock disponible.",
       "planLimitReached": "Alcanzaste el límite de tu plan. Actualizá el plan para seguir.",
       "purchasePointsSpent": "No se puede revertir la asignación porque el beneficiario ya utilizó los puntos. Cancelá primero el canje o ajustá los puntos a mano.",
-      "redemptionNotFound": "No encontramos ese canje."
+      "redemptionNotFound": "No encontramos ese canje.",
+      "publishRequirementsNotMet": "Tu club todavía no cumple todos los requisitos para publicarse."
     },
     "organization": {
       "createFailed": "No pudimos crear la organización. Intentá nuevamente.",
@@ -3299,5 +3300,50 @@
     "suggestion2": "¿Cómo vienen mis clientes este mes?",
     "suggestion3": "¿Cómo creo una campaña?",
     "error": "No pude conectarme. Revisá tu conexión e intentá de nuevo."
+  },
+  "Publication": {
+    "title": "Estado de publicación",
+    "unpublished": "Sin publicar",
+    "ready": "Listo para publicar",
+    "published": "Publicado",
+    "publishedHint": "Tu club ya está visible en la app de Beneficiarios.",
+    "autoUnpublished": "Tu club fue despublicado: dejó de cumplir uno o más requisitos.",
+    "progress": "{percent}% completado",
+    "count": "{done} de {total} requisitos completos",
+    "viewRequirements": "Ver requisitos",
+    "viewPending": "Ver requisitos pendientes",
+    "viewClub": "Ver club",
+    "popoverTitle": "Publicá tu club",
+    "popoverDescription": "Completá estos requisitos para aparecer en la app de Beneficiarios.",
+    "doneSr": "(completo)",
+    "publish": "Publicar club",
+    "confirmTitle": "¡Tu club está listo!",
+    "confirmDescription": "Completaste todos los requisitos. Publicá tu club para que los Beneficiarios puedan descubrirlo y comenzar a disfrutar de sus beneficios.",
+    "cancel": "Cancelar",
+    "confirmPublish": "Publicar mi club",
+    "successTitle": "¡Felicitaciones! Tu club ya está publicado.",
+    "successDescription": "Tu negocio ya puede ser descubierto por los Beneficiarios de Puntos Club.",
+    "requirements": {
+      "logo": {
+        "done": "Logo del negocio",
+        "todo": "Subir el logo del negocio"
+      },
+      "description": {
+        "done": "Descripción del negocio",
+        "todo": "Escribir la descripción del negocio"
+      },
+      "branch": {
+        "done": "Sucursal activa",
+        "todo": "Activar una sucursal con dirección"
+      },
+      "points": {
+        "done": "Asignación de puntos",
+        "todo": "Configurar asignación de puntos"
+      },
+      "reward": {
+        "done": "Premio disponible",
+        "todo": "Crear un premio"
+      }
+    }
   }
 }
