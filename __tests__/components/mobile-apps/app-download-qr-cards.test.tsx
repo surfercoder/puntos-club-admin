@@ -12,7 +12,7 @@ jest.mock('qrcode.react', () => ({
 }));
 
 import { AppDownloadQRCards } from '@/components/mobile-apps/app-download-qr-cards';
-import { PUNTOS_CLUB_CAJA_WEB_URL, PUNTOS_CLUB_PLAY_URL, PUNTOS_CLUB_WEB_URL } from '@/lib/mobile-apps';
+import { PUNTOS_CLUB_CAJA_PLAY_URL, PUNTOS_CLUB_CAJA_WEB_URL, PUNTOS_CLUB_PLAY_URL, PUNTOS_CLUB_WEB_URL } from '@/lib/mobile-apps';
 
 const writeText = jest.fn();
 Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -23,24 +23,15 @@ describe('AppDownloadQRCards', () => {
   it('renders Play + web QRs for both apps with the real URLs', () => {
     render(<AppDownloadQRCards />);
     const values = screen.getAllByTestId('qr-code').map((el) => el.getAttribute('data-value'));
-    // Caja todavia no esta en Play: su QR de Play es un placeholder tapado.
-    expect(values).toEqual([PUNTOS_CLUB_PLAY_URL, PUNTOS_CLUB_WEB_URL, PUNTOS_CLUB_CAJA_WEB_URL, PUNTOS_CLUB_CAJA_WEB_URL]);
+    expect(values).toEqual([PUNTOS_CLUB_PLAY_URL, PUNTOS_CLUB_WEB_URL, PUNTOS_CLUB_CAJA_PLAY_URL, PUNTOS_CLUB_CAJA_WEB_URL]);
     expect(values.some((v) => v?.includes('drive.google.com'))).toBe(false);
-    expect(screen.getByText('soon')).toBeInTheDocument();
-    expect(screen.getByText('playSoonHint')).toBeInTheDocument();
     expect(screen.getByText('puntosClubCajaWebHint')).toBeInTheDocument();
   });
 
-  it('links every available QR to its URL and leaves the "coming soon" one inert', () => {
+  it('links every QR to its URL', () => {
     render(<AppDownloadQRCards />);
     const links = screen.getAllByRole('link', { name: 'openLink' }).map((a) => a.getAttribute('href'));
-    expect(links).toEqual([PUNTOS_CLUB_PLAY_URL, PUNTOS_CLUB_WEB_URL, PUNTOS_CLUB_CAJA_WEB_URL]);
-  });
-
-  it('disables printing only for the "coming soon" Play QR', () => {
-    render(<AppDownloadQRCards />);
-    const print = screen.getAllByRole('button', { name: /printQr/ });
-    expect(print.map((b) => (b as HTMLButtonElement).disabled)).toEqual([false, false, true, false]);
+    expect(links).toEqual([PUNTOS_CLUB_PLAY_URL, PUNTOS_CLUB_WEB_URL, PUNTOS_CLUB_CAJA_PLAY_URL, PUNTOS_CLUB_CAJA_WEB_URL]);
   });
 
   it('copies the web app link', async () => {

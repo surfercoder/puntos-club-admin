@@ -11,13 +11,13 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
   PUNTOS_CLUB_CAJA_LOGO,
+  PUNTOS_CLUB_CAJA_PLAY_URL,
   PUNTOS_CLUB_CAJA_WEB_URL,
   PUNTOS_CLUB_LOGO,
   PUNTOS_CLUB_PLAY_URL,
   PUNTOS_CLUB_WEB_URL,
 } from '@/lib/mobile-apps';
 
-// playUrl null = todavia no tiene ficha publica en Play: el QR sale tapado con "Próximamente".
 const apps = [
   {
     key: 'puntosClub',
@@ -35,7 +35,7 @@ const apps = [
     key: 'puntosClubCaja',
     logo: PUNTOS_CLUB_CAJA_LOGO,
     mascot: '/images/qr/clubi-caja.png',
-    playUrl: null,
+    playUrl: PUNTOS_CLUB_CAJA_PLAY_URL,
     webUrl: PUNTOS_CLUB_CAJA_WEB_URL,
     color: '#4BB562',
     panel: 'border-brand-green/30 bg-brand-green/5',
@@ -58,10 +58,10 @@ function PlayIcon({ className }: { className?: string }) {
   );
 }
 
-// Claves de i18n de cada tile: la web siempre tiene link; Play puede estar "Próximamente".
-function tileKeys(app: App, kind: 'play' | 'web', soon: boolean) {
+// Claves de i18n de cada tile.
+function tileKeys(app: App, kind: 'play' | 'web') {
   if (kind === 'web') return { subtitle: 'webSubtitle', hint: `${app.key}WebHint` } as const;
-  return soon ? ({ subtitle: 'playSoonSubtitle', hint: 'playSoonHint' } as const) : ({ subtitle: 'playSubtitle', hint: 'playHint' } as const);
+  return { subtitle: 'playSubtitle', hint: 'playHint' } as const;
 }
 
 // Abre una ventana con el QR listo para imprimir. false = el navegador bloqueo el popup.
@@ -77,18 +77,8 @@ function printQr(svgEl: SVGSVGElement, app: App, appTitle: string, tagline: stri
   return true;
 }
 
-function QRBox({ app, url, qrRef }: { app: App; url: string | null; qrRef: RefObject<HTMLDivElement | null> }) {
+function QRBox({ app, url, qrRef }: { app: App; url: string; qrRef: RefObject<HTMLDivElement | null> }) {
   const t = useTranslations('MobileApps');
-  if (url === null) {
-    return (
-      <div ref={qrRef} className="relative rounded-xl border-2 border-muted-foreground/40 bg-white p-3">
-        <QRCodeSVG value={app.webUrl} size={144} fgColor="#9ca3af" level="H" className="opacity-40 blur-[2px]" />
-        <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 -rotate-12 rounded-full bg-muted py-1 text-sm font-bold text-muted-foreground shadow">
-          {t('soon')}
-        </span>
-      </div>
-    );
-  }
   return (
     <div ref={qrRef} className="relative rounded-xl border-2 bg-white p-3" style={{ borderColor: app.color }}>
       <a href={url} target="_blank" rel="noopener noreferrer" aria-label={t('openLink')}>
@@ -106,14 +96,13 @@ function QRTile({
 }: {
   app: App;
   appTitle: string;
-  url: string | null;
+  url: string;
   kind: 'play' | 'web';
 }) {
   const t = useTranslations('MobileApps');
   const tActions = useTranslations('Dashboard.qr.display');
   const qrRef = useRef<HTMLDivElement>(null);
-  const soon = url === null;
-  const keys = tileKeys(app, kind, soon);
+  const keys = tileKeys(app, kind);
   const title = t(kind === 'play' ? 'playTitle' : 'webTitle');
   const subtitle = t(keys.subtitle);
 
@@ -124,7 +113,7 @@ function QRTile({
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(url as string);
+      await navigator.clipboard.writeText(url);
       toast.success(t('linkCopied'));
     } catch {
       toast.error(t('copyError'));
@@ -133,7 +122,7 @@ function QRTile({
 
   return (
     <div className="flex flex-col items-center gap-4 text-center">
-      <div className={cn('flex min-h-20 w-full items-center justify-center gap-3 rounded-xl px-3 py-2', soon ? 'bg-muted' : app.tile)}>
+      <div className={cn('flex min-h-20 w-full items-center justify-center gap-3 rounded-xl px-3 py-2', app.tile)}>
         {kind === 'play' ? <PlayIcon className="size-7 shrink-0" /> : <Monitor className={cn('size-7 shrink-0', app.text)} />}
         <div className="text-left leading-tight">
           <p className="text-sm font-semibold">{title}</p>
@@ -144,7 +133,7 @@ function QRTile({
       <QRBox app={app} url={url} qrRef={qrRef} />
 
       <div className="flex flex-wrap justify-center gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={soon} onClick={handlePrint} className={cn(!soon && app.text)}>
+        <Button type="button" variant="outline" size="sm" onClick={handlePrint} className={app.text}>
           <Printer className="size-4" />
           {t('printQr')}
         </Button>

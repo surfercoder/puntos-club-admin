@@ -20,7 +20,7 @@ import type { ActionState } from '@/lib/action-state';
 import { EMPTY_ACTION_STATE } from '@/lib/action-state';
 import { useValidationState } from '@/lib/use-validation-state';
 import { USER_ROLES } from '@/lib/auth/roles';
-import { PUNTOS_CLUB_CAJA_APK_URL, PUNTOS_CLUB_CAJA_LOGO } from '@/lib/mobile-apps';
+import { PUNTOS_CLUB_CAJA_PLAY_URL, PUNTOS_CLUB_CAJA_LOGO } from '@/lib/mobile-apps';
 import { createClient } from '@/lib/supabase/client';
 import { AppUserSchema } from '@/schemas/app_user.schema';
 import { PasswordStrengthChecklist } from '@/components/onboarding/password-strength-checklist';
@@ -104,13 +104,13 @@ function CashierAppQr({ show }: { show: boolean }) {
   if (!show) return null;
   return (
     <a
-      href={PUNTOS_CLUB_CAJA_APK_URL}
+      href={PUNTOS_CLUB_CAJA_PLAY_URL}
       target="_blank"
       rel="noopener noreferrer"
       className="flex flex-col items-center justify-center gap-4 rounded-lg border p-4 sm:flex-row sm:gap-6"
     >
       <div className="rounded-md border-2 border-primary bg-white p-2">
-        <QRCodeSVG value={PUNTOS_CLUB_CAJA_APK_URL} size={144} bgColor="#ffffff" fgColor="#31A1D6" level="M" />
+        <QRCodeSVG value={PUNTOS_CLUB_CAJA_PLAY_URL} size={144} bgColor="#ffffff" fgColor="#31A1D6" level="M" />
       </div>
       <div className="flex max-w-56 flex-col items-center gap-2 text-center">
         <Image alt="" aria-hidden height={48} src={PUNTOS_CLUB_CAJA_LOGO} width={48} />

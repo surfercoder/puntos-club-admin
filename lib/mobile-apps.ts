@@ -2,10 +2,9 @@
 export const PUNTOS_CLUB_PLAY_URL =
   "https://play.google.com/store/apps/details?id=com.agustincassani.PuntosClub";
 
-// Caja sigue en testing interno: los testers la bajan del APK de Drive hasta que
-// tenga ficha publica. Entonces pasar a play.google.com/store/apps/details?id=com.agustincassani.PuntosClubCaja.
-export const PUNTOS_CLUB_CAJA_APK_URL =
-  "https://drive.google.com/file/d/1ohALzgEOYxCeb4AJYyEiFUm0xsTV-3B2/view?usp=drive_link";
+// Ficha publica de Google Play de la app de caja (publicada el 09/12/2026).
+export const PUNTOS_CLUB_CAJA_PLAY_URL =
+  "https://play.google.com/store/apps/details?id=com.agustincassani.PuntosClubCaja";
 
 // Las mismas apps en el navegador, para quien no tiene Android.
 export const PUNTOS_CLUB_WEB_URL = "https://puntos-club-web.vercel.app";

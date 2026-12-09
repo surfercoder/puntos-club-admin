@@ -20,7 +20,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { getUsageSummaryAction } from '@/actions/dashboard/usage/actions';
-import { PUNTOS_CLUB_CAJA_APK_URL, PUNTOS_CLUB_CAJA_LOGO } from '@/lib/mobile-apps';
+import { PUNTOS_CLUB_CAJA_PLAY_URL, PUNTOS_CLUB_CAJA_LOGO } from '@/lib/mobile-apps';
 import { filterStaff, getStaff, staffName } from '@/lib/staff/get-staff';
 import { formatDateOnly, parsePage, parsePerPage } from '@/lib/utils';
 
@@ -74,7 +74,7 @@ export default async function CashiersPage({ searchParams }: PageProps) {
         </div>
         <a
           className="inline-flex h-10 items-center gap-2 rounded-lg border bg-card px-4 text-sm font-medium transition-colors hover:bg-accent"
-          href={PUNTOS_CLUB_CAJA_APK_URL}
+          href={PUNTOS_CLUB_CAJA_PLAY_URL}
           rel="noopener noreferrer"
           target="_blank"
         >
@@ -215,7 +215,7 @@ export default async function CashiersPage({ searchParams }: PageProps) {
             <p className="mt-1 text-xs text-muted-foreground">{t('whatsNext.body')}</p>
             <a
               className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
-              href={PUNTOS_CLUB_CAJA_APK_URL}
+              href={PUNTOS_CLUB_CAJA_PLAY_URL}
               rel="noopener noreferrer"
               target="_blank"
             >
