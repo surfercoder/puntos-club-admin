@@ -6,6 +6,7 @@ import { getMercadoPagoClient } from '@/lib/mercadopago/client';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { errorText } from '@/lib/error-handler';
+import { changeOrgPlan } from '@/lib/platform-alerts';
 
 interface CancelResult {
   success?: boolean;
@@ -107,10 +108,7 @@ export async function cancelSubscriptionAction(): Promise<CancelResult> {
       }),
     );
 
-    await admin
-      .from('organization')
-      .update({ plan: 'trial' })
-      .eq('id', appUser.organization_id);
+    await changeOrgPlan(admin, appUser.organization_id, 'trial');
 
     return { success: true, preapprovalId: toCancel[0].mp_preapproval_id };
   } catch (err) {

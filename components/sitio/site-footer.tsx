@@ -37,6 +37,14 @@ export async function SiteFooter() {
         <a href="mailto:hola@puntosclub.com.ar" className="hover:text-sitio-pink">
           hola@puntosclub.com.ar
         </a>
+        <a
+          href="https://wa.me/5492617524614"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-sitio-pink"
+        >
+          WhatsApp 261 752-4614
+        </a>
         <span className="sm:ml-auto">{t("footer.copyright", { year: new Date().getFullYear() })}</span>
       </div>
     </footer>

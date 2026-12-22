@@ -62,7 +62,7 @@ describe('sendContactEmail', () => {
     expect(mockSend).toHaveBeenCalledWith(
       expect.objectContaining({
         from: 'Puntos Club <soporte@puntosclub.com.ar>',
-        to: 'acassani@puntosclub.com.ar',
+        to: ['acassani@puntosclub.com.ar', 'cjschmidt@puntosclub.com.ar'],
         subject: 'Nueva consulta de John Doe',
       })
     );

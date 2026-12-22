@@ -14,7 +14,7 @@ import {
 } from '@/lib/email-template';
 import { errorText } from '@/lib/error-handler';
 
-const CONTACT_RECIPIENT = 'acassani@puntosclub.com.ar';
+import { NEW_CLUB_RECIPIENTS as CONTACT_RECIPIENTS } from '@/lib/notify-new-club';
 
 export async function sendContactEmail(
   input: ContactFormData
@@ -62,7 +62,7 @@ export async function sendContactEmail(
   try {
     const { error } = await resend.emails.send({
       from: EMAIL_FROM,
-      to: CONTACT_RECIPIENT,
+      to: CONTACT_RECIPIENTS,
       replyTo: email,
       subject: `Nueva consulta de ${name}`,
       html,

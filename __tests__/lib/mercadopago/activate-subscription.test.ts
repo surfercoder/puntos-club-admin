@@ -3,6 +3,8 @@ jest.mock('mercadopago/dist/clients/preApproval', () => ({
   PreApproval: jest.fn(() => ({ update: mockUpdate })),
 }));
 jest.mock('@/lib/mercadopago/client', () => ({ getMercadoPagoClient: jest.fn(() => ({})) }));
+const mockChangeOrgPlan = jest.fn();
+jest.mock('@/lib/platform-alerts', () => ({ changeOrgPlan: (...a: unknown[]) => mockChangeOrgPlan(...a) }));
 
 import { activateSubscription } from '@/lib/mercadopago/activate-subscription';
 
@@ -39,9 +41,9 @@ describe('activateSubscription', () => {
 
     await activateSubscription(admin, { organizationId: 3, plan: 'advance', preapprovalId: 'new_adv' });
 
-    expect(updates[0]).toEqual({ table: 'organization', payload: { plan: 'advance' }, id: 3 });
+    expect(mockChangeOrgPlan).toHaveBeenCalledWith(admin, 3, 'advance');
     expect(mockUpdate).toHaveBeenCalledWith({ id: 'old_pro', body: { status: 'cancelled' } });
-    expect(updates[2]).toEqual({
+    expect(updates[1]).toEqual({
       table: 'subscription',
       payload: expect.objectContaining({ status: 'cancelled' }),
       id: 9,
@@ -55,7 +57,7 @@ describe('activateSubscription', () => {
 
     await activateSubscription(admin, { organizationId: 3, plan: 'advance', preapprovalId: 'new_adv' });
 
-    expect(updates).toHaveLength(2); // only the org plan + promo
+    expect(updates).toHaveLength(1); // only the promo
   });
 
   it('handles an org with no other preapprovals', async () => {
@@ -64,7 +66,7 @@ describe('activateSubscription', () => {
     await activateSubscription(admin, { organizationId: 3, plan: 'pro', preapprovalId: 'p' });
 
     expect(mockUpdate).not.toHaveBeenCalled();
-    expect(updates).toHaveLength(2);
+    expect(updates).toHaveLength(1);
   });
 
   it('starts the 12-month promo only when the org has none yet', async () => {
@@ -74,7 +76,7 @@ describe('activateSubscription', () => {
     await activateSubscription(admin, { organizationId: 3, plan: 'pro', preapprovalId: 'p' });
     jest.useRealTimers();
 
-    expect(updates[1]).toEqual({
+    expect(updates[0]).toEqual({
       table: 'organization',
       payload: { promo_ends_at: '2027-10-19T12:00:00.000Z' },
       id: 3,

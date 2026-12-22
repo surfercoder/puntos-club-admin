@@ -41,6 +41,7 @@ export async function generateMetadata({
   return {
     title: `${DOCS[doc].title} | Puntos Club`,
     description: `${DOCS[doc].title} de Puntos Club, operado por ADAMANTIO SAS.`,
+    alternates: { canonical: `/legal/${doc}` },
   };
 }
 

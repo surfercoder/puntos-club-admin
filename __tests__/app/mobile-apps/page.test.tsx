@@ -16,5 +16,6 @@ describe('MobileAppsPage', () => {
     const metadata = await generateMetadata();
     expect(metadata.title).toBeDefined();
     expect(metadata.description).toBeDefined();
+    expect(metadata.alternates?.canonical).toBe('/mobile-apps');
   });
 });

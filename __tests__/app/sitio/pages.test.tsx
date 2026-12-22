@@ -84,6 +84,8 @@ describe("sitio público", () => {
     const m = await meta();
     expect(m.title).toBeDefined();
     expect(m.alternates?.canonical).toBe(canonical);
+    // Un openGraph propio pisa la imagen de app/opengraph-image.png.
+    expect(m.openGraph).toBeUndefined();
   });
 
   it("/unirse/[id] manda a Play, abre la app o la web con el id, y no se indexa", async () => {

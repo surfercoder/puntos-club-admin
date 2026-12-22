@@ -9,6 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("mobileAppsTitle"),
     description: t("mobileAppsDescription"),
+    alternates: { canonical: "/mobile-apps" },
   };
 }
 

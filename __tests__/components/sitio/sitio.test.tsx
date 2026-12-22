@@ -145,6 +145,7 @@ describe("SiteHeader y SiteFooter", () => {
     expect(screen.getByRole("link", { name: "footer.terms" })).toHaveAttribute("href", "/legal/terminos");
     expect(screen.getByRole("link", { name: "footer.privacy" })).toHaveAttribute("href", "/legal/privacidad");
     expect(screen.getByRole("link", { name: "footer.contact" })).toHaveAttribute("href", "/#contacto");
+    expect(screen.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", "https://wa.me/5492617524614");
     expect(screen.getByTestId("language-switcher")).toBeInTheDocument();
   });
 });

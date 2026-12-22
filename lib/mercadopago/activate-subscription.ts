@@ -2,6 +2,7 @@ import { PreApproval } from 'mercadopago/dist/clients/preApproval';
 import { getMercadoPagoClient } from '@/lib/mercadopago/client';
 import { PROMO_MONTHS } from '@/lib/plans/config';
 import type { createAdminClient } from '@/lib/supabase/admin';
+import { changeOrgPlan } from '@/lib/platform-alerts';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -15,7 +16,7 @@ export async function activateSubscription(
   admin: AdminClient,
   { organizationId, plan, preapprovalId }: { organizationId: number; plan: string; preapprovalId: string }
 ) {
-  await admin.from('organization').update({ plan }).eq('id', organizationId);
+  await changeOrgPlan(admin, organizationId, plan);
 
   // Primer pago de la org: arrancan los 12 meses al 50%. Un cambio de plan
   // posterior no lo toca (.is null), así la promo no se reinicia.

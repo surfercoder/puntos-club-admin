@@ -13,15 +13,10 @@ import { SITE_URL } from "@/lib/site-url";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Metadata");
-  const title = t("homeTitle");
-  const description = t("homeDescription");
-  return {
-    title,
-    description,
-    alternates: { canonical: "/" },
-    openGraph: { title, description, url: "/", siteName: "Puntos Club", locale: "es_AR", type: "website" },
-    twitter: { card: "summary_large_image", title, description },
-  };
+  // Sin openGraph/twitter propios: un objeto aca reemplaza entero al del layout
+  // y se lleva puesta la imagen de app/opengraph-image.png (la home salia sin
+  // foto al compartirla). Next ya arma og:title/description con estos dos.
+  return { title: t("homeTitle"), description: t("homeDescription"), alternates: { canonical: "/" } };
 }
 
 // Datos de la marca para Google (panel de conocimiento y logo en resultados).

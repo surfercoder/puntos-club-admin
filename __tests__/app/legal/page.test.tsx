@@ -89,7 +89,10 @@ describe('LegalPage', () => {
   it('builds the metadata title per document', async () => {
     await expect(
       generateMetadata({ params: Promise.resolve({ doc: 'privacidad' }) }),
-    ).resolves.toMatchObject({ title: 'Política de Privacidad | Puntos Club' });
+    ).resolves.toMatchObject({
+      title: 'Política de Privacidad | Puntos Club',
+      alternates: { canonical: '/legal/privacidad' },
+    });
     await expect(
       generateMetadata({ params: Promise.resolve({ doc: 'nope' }) }),
     ).resolves.toEqual({});

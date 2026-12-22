@@ -8,6 +8,13 @@ const mockAuthorizedCount = jest.fn(() => 0);
 const mockActivate = jest.fn().mockResolvedValue(undefined);
 const updatesByTable: Record<string, unknown[]> = {};
 
+const mockChangeOrgPlan = jest.fn().mockResolvedValue(undefined);
+const mockAlert = jest.fn().mockResolvedValue(undefined);
+jest.mock('@/lib/platform-alerts', () => ({
+  changeOrgPlan: (...args: unknown[]) => mockChangeOrgPlan(...args),
+  sendPlatformAlert: (...args: unknown[]) => mockAlert(...args),
+}));
+
 jest.mock('@/lib/mercadopago/activate-subscription', () => ({
   activateSubscription: (...args: unknown[]) => mockActivate(...args),
 }));
@@ -137,7 +144,7 @@ describe('MercadoPago Webhook Route', () => {
     expect(updatesByTable.subscription).toEqual([
       expect.objectContaining({ status: 'cancelled' }),
     ]);
-    expect(updatesByTable.organization).toEqual([{ plan: 'trial' }]);
+    expect(mockChangeOrgPlan).toHaveBeenCalledWith(expect.anything(), 42, 'trial');
   });
 
   it('cancelled webhook keeps the org plan when another subscription is still authorized', async () => {
@@ -148,7 +155,7 @@ describe('MercadoPago Webhook Route', () => {
 
     await POST(makeRequest({ type: 'subscription_preapproval', data: { id: 'pa_old' } }));
 
-    expect(updatesByTable.organization).toBeUndefined();
+    expect(mockChangeOrgPlan).not.toHaveBeenCalled();
   });
 
   it('authorized webhook writes the resolved plan onto the organization table', async () => {
@@ -195,7 +202,41 @@ describe('MercadoPago Webhook Route', () => {
     expect(updatesByTable.subscription).toEqual([
       expect.objectContaining({ status: 'paused' }),
     ]);
-    expect(updatesByTable.organization).toBeUndefined();
+    expect(mockChangeOrgPlan).not.toHaveBeenCalled();
+  });
+
+  it('paused webhook alerts the partners once (bloqueo por deuda)', async () => {
+    mockGet.mockResolvedValueOnce({ status: 'paused', external_reference: 'u1|pro', payer_email: 'p@x.com' });
+    mockMaybeSingle
+      .mockResolvedValueOnce({ data: { id: 1, organization_id: 99, plan: 'pro', status: 'authorized' } })
+      .mockResolvedValueOnce({ data: { name: 'Club Uno' } });
+
+    await POST(makeRequest({ type: 'subscription_preapproval', data: { id: 'pa_pau' } }));
+
+    expect(mockAlert).toHaveBeenCalledTimes(1);
+    expect(mockAlert.mock.calls[0][0]).toBe('Pago rechazado: Club Uno');
+    expect(mockAlert.mock.calls[0][3]).toContain('p@x.com');
+  });
+
+  it('paused alert falls back to the org id and a dash when name and payer are missing', async () => {
+    mockGet.mockResolvedValueOnce({ status: 'paused', external_reference: 'u1|pro', payer_email: null });
+    mockMaybeSingle
+      .mockResolvedValueOnce({ data: { id: 1, organization_id: 99, plan: 'pro', status: 'authorized' } })
+      .mockResolvedValueOnce({ data: null });
+
+    await POST(makeRequest({ type: 'subscription_preapproval', data: { id: 'pa_pau' } }));
+
+    expect(mockAlert.mock.calls[0][0]).toBe('Pago rechazado: #99');
+    expect(mockAlert.mock.calls[0][3]).toContain('—');
+  });
+
+  it('a paused subscription that was already paused does not alert again', async () => {
+    mockGet.mockResolvedValueOnce({ status: 'paused', external_reference: 'u1|pro' });
+    mockMaybeSingle.mockResolvedValueOnce({ data: { id: 1, organization_id: 99, plan: 'pro', status: 'paused' } });
+
+    await POST(makeRequest({ type: 'subscription_preapproval', data: { id: 'pa_pau' } }));
+
+    expect(mockAlert).not.toHaveBeenCalled();
   });
 
   it('handles paused status on existing subscription', async () => {

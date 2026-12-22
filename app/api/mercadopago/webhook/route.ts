@@ -8,6 +8,8 @@ import { getMercadoPagoClient, PLAN_CONFIG, type PlanId } from '@/lib/mercadopag
 import { activateSubscription } from '@/lib/mercadopago/activate-subscription';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { errorText } from '@/lib/error-handler';
+import { changeOrgPlan, sendPlatformAlert } from '@/lib/platform-alerts';
+import { dataTable, esc } from '@/lib/email-template';
 
 /**
  * Mercado Pago sends webhook notifications for subscription events.
@@ -145,6 +147,27 @@ export async function POST(request: NextRequest) {
         });
       }
 
+      // MP pausa la preapproval cuando no puede cobrar: es el "bloqueo por deuda".
+      // No bloqueamos nada en la plataforma, solo avisamos a los socios.
+      if (mappedStatus === 'paused' && existing.status !== 'paused') {
+        const { data: org } = await admin
+          .from('organization')
+          .select('name')
+          .eq('id', existing.organization_id)
+          .maybeSingle();
+        const name = org?.name ?? `#${existing.organization_id}`;
+        await sendPlatformAlert(
+          `Pago rechazado: ${name}`,
+          'Suscripción pausada por deuda',
+          'Mercado Pago no pudo cobrar y pausó la suscripción. El club sigue en su plan.',
+          dataTable([
+            { label: 'Club', value: esc(name) },
+            { label: 'Plan', value: esc(existing.plan) },
+            { label: 'Pagador', value: esc(payerEmail || '—') },
+          ])
+        );
+      }
+
       // Revert to trial only if nothing else is paying: this event also fires for
       // the old plan we cancel after a switch and for abandoned checkouts.
       if (mappedStatus === 'cancelled') {
@@ -155,10 +178,7 @@ export async function POST(request: NextRequest) {
           .eq('status', 'authorized');
 
         if (!count) {
-          await admin
-            .from('organization')
-            .update({ plan: 'trial' })
-            .eq('id', existing.organization_id);
+          await changeOrgPlan(admin, existing.organization_id, 'trial');
         }
       }
     } else {
