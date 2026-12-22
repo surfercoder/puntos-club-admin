@@ -37,6 +37,7 @@ import {
   Gauge,
   SlidersHorizontal,
   Home,
+  Radar,
 } from "lucide-react"
 import { useTranslations } from "next-intl"
 
@@ -118,7 +119,20 @@ export function AppSidebar({
         .slice()
         .sort((a, b) => a.title.localeCompare(b.title))
 
-      return adminEntities
+      return [
+        {
+          title: t("opportunities"),
+          url: "/dashboard/opportunities",
+          icon: Radar,
+          items: [
+            { title: t("opportunitiesActivation"), url: "/dashboard/opportunities/activacion" },
+            { title: t("opportunitiesGrowth"), url: "/dashboard/opportunities/crecimiento" },
+            { title: t("opportunitiesLowUsage"), url: "/dashboard/opportunities/baja-utilizacion" },
+            { title: t("opportunitiesRetention"), url: "/dashboard/opportunities/retencion" },
+          ],
+        },
+        ...adminEntities,
+      ]
     }
 
     if (isOwnerOrCollaborator) {

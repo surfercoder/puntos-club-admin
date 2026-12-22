@@ -278,7 +278,12 @@
     "notificationsAndComms": "Notificaciones y comunicación",
     "help": "Ayuda y aprendizaje",
     "platformMessages": "Mensajes a organizaciones",
-    "platformBroadcasts": "Comunicados a beneficiarios"
+    "platformBroadcasts": "Comunicados a beneficiarios",
+    "opportunities": "Detector de oportunidades",
+    "opportunitiesActivation": "Activación",
+    "opportunitiesGrowth": "Crecimiento y venta",
+    "opportunitiesLowUsage": "Baja utilización",
+    "opportunitiesRetention": "Retención y recuperación"
   },
   "Breadcrumb": {
     "panel": "Panel",
@@ -417,6 +422,98 @@
       },
       "footer": {
         "copyright": "© {year} PuntosClub. Todos los derechos reservados."
+      },
+      "ownersByPlan": {
+        "title": "Cantidad de Owners por plan",
+        "total": "Total de Owners registrados",
+        "abovePlan": "Owners en planes superiores a Trial",
+        "plans": {
+          "trial": "Trial",
+          "advance": "Advance",
+          "pro": "Pro",
+          "enterprise": "Enterprise"
+        }
+      },
+      "clubStatus": {
+        "title": "Estado de los clubes",
+        "owners": {
+          "label": "Owners registrados",
+          "hint": "Total de Owners dados de alta."
+        },
+        "published": {
+          "label": "Clubes publicados",
+          "hint": "Disponibles para los beneficiarios."
+        },
+        "unpublished": {
+          "label": "Clubes sin publicar",
+          "hint": "Todavía no terminaron de configurar su club."
+        },
+        "active": {
+          "label": "Clubes con actividad",
+          "hint": "Con ventas o canjes en los últimos {days} días."
+        },
+        "inactive": {
+          "label": "Clubes sin actividad",
+          "hint": "Sin ventas ni canjes en los últimos {days} días."
+        },
+        "blocked": {
+          "label": "Clubes bloqueados",
+          "hint": "Por deuda en Mercado Pago u ocultos por el superadmin."
+        },
+        "churned": {
+          "label": "Clubes dados de baja",
+          "hint": "Cancelaron la suscripción y volvieron a Trial."
+        },
+        "newOwners": {
+          "label": "Nuevos Owners",
+          "hint": "Altas durante el período seleccionado."
+        }
+      },
+      "growth": {
+        "title": "Indicadores de crecimiento",
+        "periodLabel": "Período",
+        "periods": {
+          "today": "Hoy",
+          "7d": "Últimos 7 días",
+          "30d": "Últimos 30 días",
+          "month": "Mes actual",
+          "custom": "Personalizado"
+        },
+        "from": "Desde",
+        "to": "Hasta",
+        "apply": "Aplicar",
+        "beneficiaries_total": {
+          "label": "Beneficiarios únicos",
+          "hint": "Tamaño real de nuestro ecosistema."
+        },
+        "beneficiaries_new": {
+          "label": "Nuevos beneficiarios",
+          "hint": "Crecimiento de la comunidad."
+        },
+        "beneficiaries_active": {
+          "label": "Beneficiarios activos",
+          "hint": "Con al menos una compra o canje en el período."
+        },
+        "purchases": {
+          "label": "Operaciones realizadas",
+          "hint": "Ventas no canceladas: nivel de uso de PuntosClub."
+        },
+        "redemptions": {
+          "label": "Canjes realizados",
+          "hint": "Premios entregados en el período."
+        },
+        "mrr": {
+          "label": "Ingresos recurrentes mensuales",
+          "hint": "Suscripciones activas al cierre del período."
+        },
+        "subscriptions_new": {
+          "label": "Nuevas suscripciones pagas",
+          "hint": "Crecimiento comercial."
+        },
+        "subscriptions_cancelled": {
+          "label": "Bajas de suscripciones",
+          "hint": "Pérdida de clientes."
+        }
       }
     },
     "profile": {
@@ -2090,6 +2187,103 @@
         "failed": "Fallidos",
         "date": "Fecha"
       }
+    },
+    "opportunities": {
+      "title": "Detector de oportunidades",
+      "description": "Owners a los que conviene contactar, agrupados por objetivo. Se detectan solos cada vez que abrís una categoría.",
+      "back": "Volver al detector",
+      "filterLabel": "Filtrar por estado",
+      "empty": "No hay oportunidades con este estado.",
+      "noOwner": "Sin owner registrado",
+      "manage": "Gestionar",
+      "message": "Escribirle al club",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "invalid": "Revisá los datos del formulario.",
+      "statusesTitle": "Estados de una oportunidad",
+      "categories": {
+        "activation": {
+          "title": "Activación",
+          "description": "Owners que necesitan ayuda para comenzar."
+        },
+        "growth": {
+          "title": "Crecimiento y venta",
+          "description": "Owners con oportunidades de mejorar su plan."
+        },
+        "low_usage": {
+          "title": "Baja utilización",
+          "description": "Owners que no aprovechan la plataforma."
+        },
+        "retention": {
+          "title": "Retención y recuperación",
+          "description": "Owners en riesgo o que ya hemos perdido."
+        }
+      },
+      "statuses": {
+        "new": {
+          "label": "Nueva",
+          "hint": "Sin gestionar"
+        },
+        "contacted": {
+          "label": "Contactado",
+          "hint": "Primer contacto realizado"
+        },
+        "following": {
+          "label": "En seguimiento",
+          "hint": "Requiere otro contacto"
+        },
+        "resolved": {
+          "label": "Resuelta",
+          "hint": "Objetivo cumplido"
+        },
+        "discarded": {
+          "label": "Descartada",
+          "hint": "No requiere más acciones"
+        }
+      },
+      "filters": {
+        "open": "Abiertas",
+        "new": "Nuevas",
+        "contacted": "Contactadas",
+        "following": "En seguimiento",
+        "resolved": "Resueltas",
+        "discarded": "Descartadas",
+        "all": "Todas"
+      },
+      "reasons": {
+        "no_publication": "Club sin publicar a 3 días del alta.",
+        "no_first_sale": "Publicado hace más de 7 días y todavía sin ventas.",
+        "near_plan_limit": "Cerca del tope del plan: {features}.",
+        "trial_with_sales": "En Trial con {sales, plural, one {# venta} other {# ventas}} en los últimos 7 días.",
+        "inactive": "Sin ventas desde el {date}.",
+        "payment_paused": "Suscripción pausada por falta de pago.",
+        "cancelled": "Canceló la suscripción y volvió a Trial.",
+        "promo_ending": "El 50% OFF vence el {date}."
+      },
+      "features": {
+        "beneficiaries": "Socios",
+        "push_notifications_monthly": "Notificaciones",
+        "cashiers": "Cajeros",
+        "branches": "Sucursales",
+        "collaborators": "Colaboradores",
+        "redeemable_products": "Productos"
+      },
+      "plans": {
+        "trial": "Trial",
+        "advance": "Advance",
+        "pro": "Pro",
+        "enterprise": "Enterprise"
+      },
+      "fields": {
+        "detectedAt": "Detectada",
+        "plan": "Plan actual",
+        "contact": "Contacto",
+        "assignedTo": "Responsable interno",
+        "lastContactAt": "Último contacto",
+        "nextFollowUpAt": "Próximo seguimiento",
+        "notes": "Observaciones",
+        "status": "Estado"
+      }
     }
   },
   "Onboarding": {
@@ -2923,7 +3117,8 @@
     "userRoleCreated": "Se creó el rol correctamente.",
     "userRoleUpdated": "Se actualizó el rol correctamente.",
     "platformMessageSent": "Mensaje enviado.",
-    "platformBroadcastSent": "Comunicado enviado: {sent} entregados, {failed} fallidos."
+    "platformBroadcastSent": "Comunicado enviado: {sent} entregados, {failed} fallidos.",
+    "opportunityUpdated": "Seguimiento guardado."
   },
   "Validation": {
     "addressRequired": "Elegí una dirección.",

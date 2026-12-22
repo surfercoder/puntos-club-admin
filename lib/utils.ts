@@ -47,6 +47,50 @@ export function parseDashboardRange(value: string | undefined): DashboardRange {
     : 6;
 }
 
+export const GROWTH_PERIODS = ["today", "7d", "30d", "month", "custom"] as const;
+export type GrowthPeriod = {
+  period: (typeof GROWTH_PERIODS)[number];
+  /** YYYY-MM-DD, día calendario de Argentina, inclusive. */
+  from: string;
+  to: string;
+};
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** YYYY-MM-DD que existe en el calendario (2026-02-30 no). */
+const isCalendarDay = (v: string | undefined): v is string =>
+  !!v && ISO_DATE.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+
+/** Período de "Indicadores de crecimiento" (superadmin); por defecto, últimos 30 días. */
+export function parseGrowthPeriod(
+  params: { growth?: string; from?: string; to?: string },
+  now = new Date(),
+): GrowthPeriod {
+  // en-CA formatea como YYYY-MM-DD; el servidor corre en UTC.
+  const day = (d: Date) =>
+    d.toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  const today = day(now);
+  const daysAgo = (n: number) => day(new Date(now.getTime() - n * 86_400_000));
+
+  switch (params.growth) {
+    case "today":
+      return { period: "today", from: today, to: today };
+    case "7d":
+      return { period: "7d", from: daysAgo(6), to: today };
+    case "month":
+      return { period: "month", from: `${today.slice(0, 8)}01`, to: today };
+    case "custom": {
+      const { from, to } = params;
+      if (isCalendarDay(from) && isCalendarDay(to) && from <= to) {
+        return { period: "custom", from, to };
+      }
+    }
+  }
+  return { period: "30d", from: daysAgo(29), to: today };
+}
+
+/** Ventana fija de "operaciones recientes" del superadmin: no depende del selector de período. */
+export const CLUB_ACTIVITY_DAYS = 30;
+
 export const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const;
 export const DEFAULT_PER_PAGE = 10;
 

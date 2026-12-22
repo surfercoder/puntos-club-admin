@@ -278,7 +278,12 @@
     "notificationsAndComms": "Notifications & communication",
     "help": "Help & learning",
     "platformMessages": "Messages to organizations",
-    "platformBroadcasts": "Beneficiary announcements"
+    "platformBroadcasts": "Beneficiary announcements",
+    "opportunities": "Opportunity detector",
+    "opportunitiesActivation": "Activation",
+    "opportunitiesGrowth": "Growth and sales",
+    "opportunitiesLowUsage": "Low usage",
+    "opportunitiesRetention": "Retention and recovery"
   },
   "Breadcrumb": {
     "panel": "Dashboard",
@@ -417,6 +422,98 @@
       },
       "footer": {
         "copyright": "© {year} PuntosClub. All rights reserved."
+      },
+      "ownersByPlan": {
+        "title": "Owners per plan",
+        "total": "Total registered Owners",
+        "abovePlan": "Owners on plans above Trial",
+        "plans": {
+          "trial": "Trial",
+          "advance": "Advance",
+          "pro": "Pro",
+          "enterprise": "Enterprise"
+        }
+      },
+      "clubStatus": {
+        "title": "Club status",
+        "owners": {
+          "label": "Registered owners",
+          "hint": "Total owners signed up."
+        },
+        "published": {
+          "label": "Published clubs",
+          "hint": "Available to members."
+        },
+        "unpublished": {
+          "label": "Unpublished clubs",
+          "hint": "Still setting up their club."
+        },
+        "active": {
+          "label": "Active clubs",
+          "hint": "Sales or redemptions in the last {days} days."
+        },
+        "inactive": {
+          "label": "Inactive clubs",
+          "hint": "No sales or redemptions in the last {days} days."
+        },
+        "blocked": {
+          "label": "Blocked clubs",
+          "hint": "Mercado Pago debt or hidden by the superadmin."
+        },
+        "churned": {
+          "label": "Churned clubs",
+          "hint": "Cancelled their subscription and went back to Trial."
+        },
+        "newOwners": {
+          "label": "New owners",
+          "hint": "Sign-ups during the selected period."
+        }
+      },
+      "growth": {
+        "title": "Growth indicators",
+        "periodLabel": "Period",
+        "periods": {
+          "today": "Today",
+          "7d": "Last 7 days",
+          "30d": "Last 30 days",
+          "month": "This month",
+          "custom": "Custom"
+        },
+        "from": "From",
+        "to": "To",
+        "apply": "Apply",
+        "beneficiaries_total": {
+          "label": "Unique members",
+          "hint": "The real size of our ecosystem."
+        },
+        "beneficiaries_new": {
+          "label": "New members",
+          "hint": "Community growth."
+        },
+        "beneficiaries_active": {
+          "label": "Active members",
+          "hint": "At least one purchase or redemption in the period."
+        },
+        "purchases": {
+          "label": "Transactions",
+          "hint": "Non-cancelled sales: how much PuntosClub is used."
+        },
+        "redemptions": {
+          "label": "Redemptions",
+          "hint": "Rewards delivered in the period."
+        },
+        "mrr": {
+          "label": "Monthly recurring revenue",
+          "hint": "Active subscriptions at the end of the period."
+        },
+        "subscriptions_new": {
+          "label": "New paid subscriptions",
+          "hint": "Commercial growth."
+        },
+        "subscriptions_cancelled": {
+          "label": "Subscription cancellations",
+          "hint": "Customer churn."
+        }
       }
     },
     "beneficiaryLinkAll": {
@@ -2090,6 +2187,103 @@
         "failed": "Failed",
         "date": "Date"
       }
+    },
+    "opportunities": {
+      "title": "Opportunity detector",
+      "description": "Owners worth reaching out to, grouped by goal. They are detected every time you open a category.",
+      "back": "Back to the detector",
+      "filterLabel": "Filter by status",
+      "empty": "No opportunities with this status.",
+      "noOwner": "No registered owner",
+      "manage": "Manage",
+      "message": "Message the club",
+      "save": "Save",
+      "saving": "Saving…",
+      "invalid": "Check the form fields.",
+      "statusesTitle": "Opportunity statuses",
+      "categories": {
+        "activation": {
+          "title": "Activation",
+          "description": "Owners who need help getting started."
+        },
+        "growth": {
+          "title": "Growth and sales",
+          "description": "Owners with room to upgrade their plan."
+        },
+        "low_usage": {
+          "title": "Low usage",
+          "description": "Owners not making the most of the platform."
+        },
+        "retention": {
+          "title": "Retention and recovery",
+          "description": "Owners at risk or already lost."
+        }
+      },
+      "statuses": {
+        "new": {
+          "label": "New",
+          "hint": "Not handled yet"
+        },
+        "contacted": {
+          "label": "Contacted",
+          "hint": "First contact made"
+        },
+        "following": {
+          "label": "Following up",
+          "hint": "Needs another contact"
+        },
+        "resolved": {
+          "label": "Resolved",
+          "hint": "Goal achieved"
+        },
+        "discarded": {
+          "label": "Discarded",
+          "hint": "No further action needed"
+        }
+      },
+      "filters": {
+        "open": "Open",
+        "new": "New",
+        "contacted": "Contacted",
+        "following": "Following up",
+        "resolved": "Resolved",
+        "discarded": "Discarded",
+        "all": "All"
+      },
+      "reasons": {
+        "no_publication": "Club still unpublished 3 days after signing up.",
+        "no_first_sale": "Published over 7 days ago and still no sales.",
+        "near_plan_limit": "Close to the plan limit: {features}.",
+        "trial_with_sales": "On Trial with {sales, plural, one {# sale} other {# sales}} in the last 7 days.",
+        "inactive": "No sales since {date}.",
+        "payment_paused": "Subscription paused for non-payment.",
+        "cancelled": "Cancelled the subscription and went back to Trial.",
+        "promo_ending": "The 50% OFF ends on {date}."
+      },
+      "features": {
+        "beneficiaries": "Members",
+        "push_notifications_monthly": "Notifications",
+        "cashiers": "Cashiers",
+        "branches": "Branches",
+        "collaborators": "Collaborators",
+        "redeemable_products": "Products"
+      },
+      "plans": {
+        "trial": "Trial",
+        "advance": "Advance",
+        "pro": "Pro",
+        "enterprise": "Enterprise"
+      },
+      "fields": {
+        "detectedAt": "Detected",
+        "plan": "Current plan",
+        "contact": "Contact",
+        "assignedTo": "Internal owner",
+        "lastContactAt": "Last contact",
+        "nextFollowUpAt": "Next follow-up",
+        "notes": "Notes",
+        "status": "Status"
+      }
     }
   },
   "Onboarding": {
@@ -2923,7 +3117,8 @@
     "userRoleCreated": "Role created successfully.",
     "userRoleUpdated": "Role updated successfully.",
     "platformMessageSent": "Message sent.",
-    "platformBroadcastSent": "Announcement sent: {sent} delivered, {failed} failed."
+    "platformBroadcastSent": "Announcement sent: {sent} delivered, {failed} failed.",
+    "opportunityUpdated": "Follow-up saved."
   },
   "Validation": {
     "addressRequired": "Pick an address.",

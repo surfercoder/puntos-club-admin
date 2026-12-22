@@ -26,6 +26,7 @@ jest.mock('@/lib/auth/get-current-user', () => ({
 
 jest.mock('@/lib/auth/roles', () => ({
   hasOwnerPermissions: jest.fn(() => true),
+  isAdmin: jest.fn(() => false),
 }));
 
 const getUsageSummaryAction = jest.fn().mockResolvedValue(null);
@@ -40,6 +41,11 @@ jest.mock('@/actions/dashboard/analytics/actions', () => ({
   getMonthlyMemberStats: jest.fn().mockResolvedValue([]),
   getTopProducts: jest.fn().mockResolvedValue([]),
   getBranchPerformance: jest.fn().mockResolvedValue([]),
+  getOwnersByPlan: jest.fn().mockResolvedValue({ trial: 1, advance: 0, pro: 0, enterprise: 0 }),
+  getClubStatus: jest.fn().mockResolvedValue({
+    published: 0, unpublished: 0, active: 0, inactive: 0, blocked: 0, churned: 0, newOwners: 0,
+  }),
+  getGrowthMetrics: jest.fn().mockResolvedValue({ mrr: 0 }),
 }));
 
 jest.mock('@/components/dashboard/charts/kpi-cards', () => ({
@@ -72,6 +78,17 @@ jest.mock('@/components/dashboard/home/quick-actions', () => ({
 jest.mock('@/components/dashboard/home/quick-summary', () => ({
   QuickSummary: () => <div data-testid="quick-summary" />,
 }));
+jest.mock('@/components/dashboard/home/owners-by-plan', () => ({
+  OwnersByPlan: () => <div data-testid="owners-by-plan" />,
+}));
+jest.mock('@/components/dashboard/home/club-status', () => ({
+  ClubStatus: ({ owners }: { owners: number }) => <div data-testid="club-status">{owners}</div>,
+}));
+jest.mock('@/components/dashboard/home/growth-indicators', () => ({
+  GrowthIndicators: ({ period }: { period: { period: string } }) => (
+    <div data-testid="growth-indicators">{period.period}</div>
+  ),
+}));
 jest.mock('@/components/dashboard/home/help-card', () => ({
   HelpCard: () => <div data-testid="help-card" />,
 }));
@@ -84,6 +101,36 @@ describe('DashboardPage', () => {
   it('renders dashboard content when authenticated', async () => {
     const result = await DashboardPage({ searchParams: Promise.resolve({}) });
     expect(result).toBeTruthy();
+  });
+
+  it('shows owners by plan and club status only to the superadmin', async () => {
+    const { isAdmin: isAdminFn } = require('@/lib/auth/roles');
+    const { getClubStatus } = require('@/actions/dashboard/analytics/actions');
+    const { renderToStaticMarkup } = require('react-dom/server');
+    const owner = renderToStaticMarkup(await DashboardPage({ searchParams: Promise.resolve({}) }));
+    expect(owner).not.toContain('owners-by-plan');
+    expect(owner).not.toContain('club-status');
+    isAdminFn.mockReturnValueOnce(true);
+    const admin = renderToStaticMarkup(await DashboardPage({ searchParams: Promise.resolve({ range: '12' }) }));
+    expect(admin).toContain('owners-by-plan');
+    expect(admin).toContain('<div data-testid="club-status">1</div>');
+    expect(getClubStatus).toHaveBeenCalledWith(12);
+  });
+
+  it('shows growth indicators only to the superadmin, for the selected period', async () => {
+    const { isAdmin: isAdminFn } = require('@/lib/auth/roles');
+    const { getGrowthMetrics } = require('@/actions/dashboard/analytics/actions');
+    const { renderToStaticMarkup } = require('react-dom/server');
+    const owner = renderToStaticMarkup(await DashboardPage({ searchParams: Promise.resolve({}) }));
+    expect(owner).not.toContain('growth-indicators');
+    isAdminFn.mockReturnValueOnce(true);
+    const admin = renderToStaticMarkup(
+      await DashboardPage({
+        searchParams: Promise.resolve({ growth: 'custom', from: '2026-01-01', to: '2026-01-31' }),
+      }),
+    );
+    expect(admin).toContain('<div data-testid="growth-indicators">custom</div>');
+    expect(getGrowthMetrics).toHaveBeenCalledWith('2026-01-01', '2026-01-31');
   });
 
   it('redirects to login when not authenticated', async () => {

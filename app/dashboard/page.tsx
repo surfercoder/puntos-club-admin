@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
-import { hasOwnerPermissions } from "@/lib/auth/roles";
+import { hasOwnerPermissions, isAdmin } from "@/lib/auth/roles";
 import { getUsageSummaryAction } from "@/actions/dashboard/usage/actions";
 import {
   getDashboardKpis,
@@ -12,6 +12,9 @@ import {
   getMonthlyMemberStats,
   getTopProducts,
   getBranchPerformance,
+  getOwnersByPlan,
+  getClubStatus,
+  getGrowthMetrics,
 } from "@/actions/dashboard/analytics/actions";
 import { KpiCards } from "@/components/dashboard/charts/kpi-cards";
 import { PurchasesOverTimeChart } from "@/components/dashboard/charts/purchases-over-time-chart";
@@ -21,17 +24,20 @@ import { TopProductsChart } from "@/components/dashboard/charts/top-products-cha
 import { BranchPerformanceChart } from "@/components/dashboard/charts/branch-performance-chart";
 import { PlanUsageChart } from "@/components/dashboard/charts/plan-usage-chart";
 import { DashboardHero } from "@/components/dashboard/home/dashboard-hero";
+import { OwnersByPlan } from "@/components/dashboard/home/owners-by-plan";
+import { ClubStatus } from "@/components/dashboard/home/club-status";
+import { GrowthIndicators } from "@/components/dashboard/home/growth-indicators";
 import { HelpCard } from "@/components/dashboard/home/help-card";
 import { QuickActions } from "@/components/dashboard/home/quick-actions";
-import { QuickSummary } from "@/components/dashboard/home/quick-summary";
-import { parseDashboardRange } from "@/lib/utils";
+import { QuickSummary, type QuickSummaryData } from "@/components/dashboard/home/quick-summary";
+import { parseDashboardRange, parseGrowthPeriod, type GrowthPeriod } from "@/lib/utils";
 
 const MEMBER_GROWTH_MONTHS = 12;
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ range?: string }>;
+  searchParams: Promise<{ range?: string; growth?: string; from?: string; to?: string }>;
 }) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
@@ -58,6 +64,7 @@ export default async function DashboardPage({
   }
 
   const months = parseDashboardRange(resolvedSearchParams?.range);
+  const growthPeriod = parseGrowthPeriod(resolvedSearchParams);
 
   const [
     kpis,
@@ -67,6 +74,7 @@ export default async function DashboardPage({
     topProducts,
     branchPerformance,
     usageSummary,
+    superadminHome,
   ] = await Promise.all([
     getDashboardKpis(),
     getMonthlyPurchaseStats(months),
@@ -75,11 +83,8 @@ export default async function DashboardPage({
     getTopProducts(8),
     getBranchPerformance(),
     getUsageSummaryAction(),
+    isAdmin(currentUser) ? getSuperadminHome(months, growthPeriod) : null,
   ]);
-
-  const totalBeneficiaries = usageSummary?.features.find(
-    (f) => f.feature === "beneficiaries",
-  )?.current_usage;
 
   return (
     <div className="flex flex-1 flex-col gap-6 pb-4 pt-2">
@@ -88,6 +93,10 @@ export default async function DashboardPage({
         organizationName={currentUser?.organization?.name ?? "PuntosClub"}
         range={months}
       />
+
+      {superadminHome && (
+        <SuperadminHome {...superadminHome} period={growthPeriod} range={months} />
+      )}
 
       {kpis && <KpiCards data={kpis} />}
 
@@ -105,13 +114,7 @@ export default async function DashboardPage({
         </div>
         <QuickSummary
           months={months}
-          data={{
-            availablePoints: kpis?.points_in_circulation ?? 0,
-            pointsGranted: monthlyPoints.reduce((sum, m) => sum + m.points_earned, 0),
-            pointsRedeemed: monthlyPoints.reduce((sum, m) => sum + m.points_redeemed, 0),
-            totalBeneficiaries: totalBeneficiaries ?? kpis?.total_active_members ?? 0,
-            activeBeneficiaries: kpis?.total_active_members ?? 0,
-          }}
+          data={quickSummaryData(kpis, monthlyPoints, usageSummary)}
         />
 
         <div className="grid gap-4 md:grid-cols-2 xl:col-span-3">
@@ -137,6 +140,52 @@ export default async function DashboardPage({
 
       {usageSummary && <PlanUsageChart data={usageSummary} />}
     </div>
+  );
+}
+
+function quickSummaryData(
+  kpis: Awaited<ReturnType<typeof getDashboardKpis>>,
+  monthlyPoints: Awaited<ReturnType<typeof getMonthlyPointsStats>>,
+  usageSummary: Awaited<ReturnType<typeof getUsageSummaryAction>>,
+): QuickSummaryData {
+  const activeBeneficiaries = kpis?.total_active_members ?? 0;
+  const totalBeneficiaries = usageSummary?.features.find(
+    (f) => f.feature === "beneficiaries",
+  )?.current_usage;
+  return {
+    availablePoints: kpis?.points_in_circulation ?? 0,
+    pointsGranted: monthlyPoints.reduce((sum, m) => sum + m.points_earned, 0),
+    pointsRedeemed: monthlyPoints.reduce((sum, m) => sum + m.points_redeemed, 0),
+    totalBeneficiaries: totalBeneficiaries ?? activeBeneficiaries,
+    activeBeneficiaries,
+  };
+}
+
+async function getSuperadminHome(months: number, period: GrowthPeriod) {
+  const [ownersByPlan, clubStatus, growthMetrics] = await Promise.all([
+    getOwnersByPlan(),
+    getClubStatus(months),
+    getGrowthMetrics(period.from, period.to),
+  ]);
+  return { ownersByPlan, clubStatus, growthMetrics };
+}
+
+function SuperadminHome({
+  ownersByPlan,
+  clubStatus,
+  growthMetrics,
+  period,
+  range,
+}: Awaited<ReturnType<typeof getSuperadminHome>> & { period: GrowthPeriod; range: number }) {
+  return (
+    <>
+      <OwnersByPlan data={ownersByPlan} />
+      <ClubStatus
+        data={clubStatus}
+        owners={Object.values(ownersByPlan).reduce((sum, n) => sum + n, 0)}
+      />
+      {growthMetrics && <GrowthIndicators data={growthMetrics} period={period} range={range} />}
+    </>
   );
 }
 

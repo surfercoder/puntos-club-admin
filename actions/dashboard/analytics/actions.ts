@@ -2,6 +2,9 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
+import { PLAN_ORDER } from "@/lib/plans/config";
+import { CLUB_ACTIVITY_DAYS } from "@/lib/utils";
+import type { PlanType } from "@/types/plan";
 
 export type MonthlyPurchaseStat = {
   month: string;
@@ -319,4 +322,121 @@ function fillMissingMonths<T extends { month: string }>(
   }
 
   return result;
+}
+
+export type OwnersByPlan = Record<PlanType, number>;
+
+/**
+ * Superadmin: owners registrados agrupados por el plan de su organizacion.
+ * La RLS (has_admin_portal_access) es la que deja al admin ver todas las orgs.
+ */
+export async function getOwnersByPlan(): Promise<OwnersByPlan> {
+  const counts = Object.fromEntries(PLAN_ORDER.map((plan) => [plan, 0])) as OwnersByPlan;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("app_user")
+    .select("organization:organization(plan), role:user_role!inner(name)")
+    .eq("role.name", "owner");
+
+  if (error || !data) return counts;
+
+  for (const row of data) {
+    const org = Array.isArray(row.organization) ? row.organization[0] : row.organization;
+    const plan = org?.plan as PlanType | undefined;
+    if (plan && plan in counts) counts[plan] += 1;
+  }
+  return counts;
+}
+
+export type ClubStatus = {
+  published: number;
+  unpublished: number;
+  active: number;
+  inactive: number;
+  blocked: number;
+  churned: number;
+  newOwners: number;
+};
+
+/**
+ * Superadmin: estado de cada club (organization).
+ * - Con actividad: alguna venta o canje no cancelado en los últimos CLUB_ACTIVITY_DAYS días.
+ * - Bloqueado: oculto por el superadmin o con la suscripción de MP en `paused` (deuda).
+ * - Dado de baja: canceló la suscripción y volvió a trial (ver lib/platform-alerts.ts).
+ * - Nuevos owners: altas desde el inicio del período seleccionado.
+ * Los embeds traen como mucho una fila por club, así que no hay tope de filas que trunque.
+ */
+export async function getClubStatus(months = 6): Promise<ClubStatus> {
+  const status: ClubStatus = {
+    published: 0,
+    unpublished: 0,
+    active: 0,
+    inactive: 0,
+    blocked: 0,
+    churned: 0,
+    newOwners: 0,
+  };
+  const supabase = await createClient();
+  const now = new Date();
+  const periodStart = new Date(now.getFullYear(), now.getMonth() - months + 1, 1).toISOString();
+  const activeSince = new Date(now.getTime() - CLUB_ACTIVITY_DAYS * 86_400_000).toISOString();
+
+  const [orgsRes, ownersRes] = await Promise.all([
+    supabase
+      .from("organization")
+      .select(
+        "plan, published_at, hidden_by_admin, purchase(id), redemption(id), subscription(status)",
+      )
+      .neq("purchase.status", "cancelled")
+      .gte("purchase.purchase_date", activeSince)
+      .limit(1, { referencedTable: "purchase" })
+      .neq("redemption.status", "cancelled")
+      .gte("redemption.redemption_date", activeSince)
+      .limit(1, { referencedTable: "redemption" })
+      .order("created_at", { referencedTable: "subscription", ascending: false })
+      .limit(1, { referencedTable: "subscription" }),
+    supabase
+      .from("app_user")
+      .select("id, role:user_role!inner(name)", { count: "exact", head: true })
+      .eq("role.name", "owner")
+      .gte("created_at", periodStart),
+  ]);
+
+  status.newOwners = ownersRes.count ?? 0;
+
+  for (const org of orgsRes.data ?? []) {
+    const subscription = org.subscription?.[0]?.status;
+    if (org.published_at) status.published += 1;
+    else status.unpublished += 1;
+    if (org.purchase?.length || org.redemption?.length) status.active += 1;
+    else status.inactive += 1;
+    if (org.hidden_by_admin || subscription === "paused") status.blocked += 1;
+    if (subscription === "cancelled" && org.plan === "trial") status.churned += 1;
+  }
+  return status;
+}
+
+export type GrowthMetrics = {
+  beneficiaries_total: number;
+  beneficiaries_new: number;
+  beneficiaries_active: number;
+  purchases: number;
+  redemptions: number;
+  mrr: number;
+  subscriptions_new: number;
+  subscriptions_cancelled: number;
+};
+
+/**
+ * Superadmin: indicadores generales de crecimiento entre dos días (inclusive).
+ * La RPC rechaza a cualquiera que no sea platform admin; si falla, no se muestra la sección.
+ */
+export async function getGrowthMetrics(from: string, to: string): Promise<GrowthMetrics | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("platform_growth_metrics", {
+    p_from: from,
+    p_to: to,
+  });
+  if (error || !data) return null;
+  return data as GrowthMetrics;
 }

@@ -3,6 +3,7 @@ import {
   cn,
   isNavItemActive,
   parseDashboardRange,
+  parseGrowthPeriod,
   parsePage,
   parsePerPage,
   previewPoints,
@@ -195,5 +196,38 @@ describe('POINT_RANGES', () => {
     POINT_RANGES.forEach((range, i) => {
       if (i > 0) expect(range.min).toBe(POINT_RANGES[i - 1].max);
     });
+  });
+});
+
+describe('parseGrowthPeriod', () => {
+  // 02:00 UTC del 1/12 = 23:00 del 30/11 en Argentina: "hoy" es el 30/11.
+  const now = new Date('2026-12-01T02:00:00Z');
+
+  it('resolves each preset in Argentina time', () => {
+    expect(parseGrowthPeriod({ growth: 'today' }, now)).toEqual({ period: 'today', from: '2026-11-30', to: '2026-11-30' });
+    expect(parseGrowthPeriod({ growth: '7d' }, now)).toEqual({ period: '7d', from: '2026-11-24', to: '2026-11-30' });
+    expect(parseGrowthPeriod({ growth: 'month' }, now)).toEqual({ period: 'month', from: '2026-11-01', to: '2026-11-30' });
+  });
+
+  it('accepts a valid custom range', () => {
+    expect(parseGrowthPeriod({ growth: 'custom', from: '2026-01-01', to: '2026-02-01' }, now))
+      .toEqual({ period: 'custom', from: '2026-01-01', to: '2026-02-01' });
+    expect(parseGrowthPeriod({ growth: 'custom', from: '2028-02-29', to: '2028-03-01' }, now))
+      .toEqual({ period: 'custom', from: '2028-02-29', to: '2028-03-01' });
+  });
+
+  it('falls back to the last 30 days for missing or invalid input', () => {
+    const last30 = { period: '30d', from: '2026-11-01', to: '2026-11-30' };
+    expect(parseGrowthPeriod({}, now)).toEqual(last30);
+    expect(parseGrowthPeriod({ growth: 'custom', from: '2026-03-01', to: '2026-02-01' }, now)).toEqual(last30);
+    expect(parseGrowthPeriod({ growth: 'custom', from: 'x', to: '2026-02-01' }, now)).toEqual(last30);
+    expect(parseGrowthPeriod({ growth: 'custom' }, now)).toEqual(last30);
+    expect(parseGrowthPeriod({ growth: 'custom', from: '2026-01-01', to: 'nope' }, now)).toEqual(last30);
+    expect(parseGrowthPeriod({ growth: 'custom', from: '2026-02-30', to: '2026-03-01' }, now)).toEqual(last30);
+    expect(parseGrowthPeriod({ growth: 'custom', from: '2026-01-01', to: '2026-13-01' }, now)).toEqual(last30);
+  });
+
+  it('uses the current date by default', () => {
+    expect(parseGrowthPeriod({ growth: 'today' }).from).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

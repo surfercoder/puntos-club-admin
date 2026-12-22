@@ -6,6 +6,9 @@ import { GiftIllustration } from '@/components/dashboard/home/gift-illustration'
 import { HelpCard } from '@/components/dashboard/home/help-card';
 import { QuickActions } from '@/components/dashboard/home/quick-actions';
 import { QuickSummary } from '@/components/dashboard/home/quick-summary';
+import { OwnersByPlan } from '@/components/dashboard/home/owners-by-plan';
+import { ClubStatus } from '@/components/dashboard/home/club-status';
+import { GrowthIndicators } from '@/components/dashboard/home/growth-indicators';
 import { DashboardHero } from '@/components/dashboard/home/dashboard-hero';
 import { START_TOUR_EVENT } from '@/components/dashboard/tour/dashboard-tour';
 
@@ -17,7 +20,7 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('next/link', () => ({
   __esModule: true,
-  default: ({ children, href }: any) => <a href={href}>{children}</a>,
+  default: ({ children, href, scroll: _scroll, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
 }));
 
 jest.mock('@/components/dashboard/tour/dashboard-tour', () => ({
@@ -104,6 +107,63 @@ describe('QuickSummary', () => {
     expect(screen.getByText('9.000 pts')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
+  });
+});
+
+describe('OwnersByPlan', () => {
+  it('shows the total, each plan share and the owners above trial', async () => {
+    render(await OwnersByPlan({ data: { trial: 100, advance: 35, pro: 15, enterprise: 0 } }));
+    expect(screen.getByText('150')).toBeInTheDocument();
+    expect(screen.getByText('66,7%')).toBeInTheDocument();
+    expect(screen.getByText('23,3%')).toBeInTheDocument();
+    expect(screen.getByText('10%')).toBeInTheDocument();
+    expect(screen.getByText('50')).toBeInTheDocument();
+  });
+
+  it('renders 0% everywhere when there are no owners', async () => {
+    render(await OwnersByPlan({ data: { trial: 0, advance: 0, pro: 0, enterprise: 0 } }));
+    expect(screen.getAllByText('0%')).toHaveLength(4);
+  });
+});
+
+describe('ClubStatus', () => {
+  it('renders the eight indicators with the owners total first', async () => {
+    const { container } = render(
+      await ClubStatus({
+        owners: 12,
+        data: { published: 4, unpublished: 11, active: 6, inactive: 9, blocked: 8, churned: 0, newOwners: 5 },
+      }),
+    );
+    expect(container.querySelectorAll('dt')).toHaveLength(8);
+    expect(container.querySelector('dd')).toHaveTextContent('12');
+    expect(screen.getByText('11')).toBeInTheDocument();
+  });
+});
+
+describe('GrowthIndicators', () => {
+  const data = {
+    beneficiaries_total: 71, beneficiaries_new: 10, beneficiaries_active: 33, purchases: 47,
+    redemptions: 4, mrr: 12499, subscriptions_new: 2, subscriptions_cancelled: 1,
+  };
+
+  it('renders the eight indicators, MRR as currency, and marks the active preset', async () => {
+    const { container } = render(
+      await GrowthIndicators({ data, range: 6, period: { period: '7d', from: '2026-12-16', to: '2026-12-22' } }),
+    );
+    expect(container.querySelectorAll('dt')).toHaveLength(8);
+    expect(screen.getByText(/12\.499/)).toBeInTheDocument();
+    const current = container.querySelector('[aria-current="true"]');
+    expect(current).toHaveAttribute('href', '?range=6&growth=7d');
+    expect(container.querySelector('input[name="from"]')).toHaveValue('2026-12-16');
+  });
+
+  it('highlights the custom form when the period is custom', async () => {
+    const { container } = render(
+      await GrowthIndicators({ data, range: 3, period: { period: 'custom', from: '2026-01-01', to: '2026-01-31' } }),
+    );
+    expect(container.querySelector('[aria-current="true"]')).toBeNull();
+    expect(container.querySelector('form')).toHaveClass('bg-muted/50');
+    expect(container.querySelector('input[name="range"]')).toHaveValue('3');
   });
 });
 

@@ -15,7 +15,9 @@ const mockSupabase = {
   gte: jest.fn(() => mockSupabase),
   not: jest.fn(() => mockSupabase),
   order: jest.fn(() => mockSupabase),
+  limit: jest.fn(() => mockSupabase),
   single: jest.fn(() => ({ data: null, error: null })),
+  rpc: jest.fn(),
   auth: {
     getUser: jest.fn(() => ({
       data: { user: { id: 'auth-1' } },
@@ -39,6 +41,9 @@ import {
   getMonthlyMemberStats,
   getTopProducts,
   getBranchPerformance,
+  getOwnersByPlan,
+  getClubStatus,
+  getGrowthMetrics,
 } from '@/actions/dashboard/analytics/actions';
 import { getCurrentUser } from '@/lib/auth/get-current-user';
 
@@ -52,6 +57,7 @@ function resetMockSupabase() {
   mockSupabase.gte.mockReturnValue(mockSupabase);
   mockSupabase.not.mockReturnValue(mockSupabase);
   mockSupabase.order.mockReturnValue(mockSupabase);
+  mockSupabase.limit.mockReturnValue(mockSupabase);
   mockSupabase.single.mockReturnValue({ data: null, error: null });
   (getCurrentUser as jest.Mock).mockResolvedValue({
     id: 1,
@@ -740,5 +746,92 @@ describe('getBranchPerformance', () => {
     const result = await getBranchPerformance();
     expect(result[0].revenue).toBe(0);
     expect(result[0].purchase_count).toBe(1);
+  });
+});
+
+describe('getOwnersByPlan', () => {
+  it('counts owners by their organization plan, ignoring unknown or missing plans', async () => {
+    mockSupabase.eq.mockReturnValueOnce({
+      data: [
+        { organization: { plan: 'trial' } },
+        { organization: [{ plan: 'trial' }] },
+        { organization: { plan: 'pro' } },
+        { organization: { plan: 'legacy' } },
+        { organization: null },
+      ],
+      error: null,
+    } as any);
+    await expect(getOwnersByPlan()).resolves.toEqual({ trial: 2, advance: 0, pro: 1, enterprise: 0 });
+    expect(mockSupabase.eq).toHaveBeenCalledWith('role.name', 'owner');
+  });
+
+  it('returns zeros when the query fails', async () => {
+    mockSupabase.eq.mockReturnValueOnce({ data: null, error: { message: 'boom' } } as any);
+    await expect(getOwnersByPlan()).resolves.toEqual({ trial: 0, advance: 0, pro: 0, enterprise: 0 });
+  });
+});
+
+describe('getClubStatus', () => {
+  it('classifies each club by publication, activity, block and churn', async () => {
+    const org = (over: object) => ({
+      plan: 'pro', published_at: null, hidden_by_admin: false,
+      purchase: [], redemption: [], subscription: [], ...over,
+    });
+    // La tercera llamada a limit cierra la consulta de organizaciones.
+    mockSupabase.limit
+      .mockReturnValueOnce(mockSupabase)
+      .mockReturnValueOnce(mockSupabase)
+      .mockReturnValueOnce({
+        data: [
+          org({ published_at: '2026-12-01', purchase: [{ id: 1 }] }),
+          org({ redemption: [{ id: 2 }], subscription: [{ status: 'paused' }] }),
+          org({ hidden_by_admin: true }),
+          org({ plan: 'trial', subscription: [{ status: 'cancelled' }] }),
+          // enterprise asignado a mano: la suscripción cancelada no es una baja
+          org({ plan: 'enterprise', subscription: [{ status: 'cancelled' }] }),
+        ],
+        error: null,
+      } as any);
+    // gte: dos en los embeds de actividad, el tercero cierra la de owners.
+    mockSupabase.gte
+      .mockReturnValueOnce(mockSupabase)
+      .mockReturnValueOnce(mockSupabase)
+      .mockReturnValueOnce({ count: 3, error: null } as any);
+
+    await expect(getClubStatus(3)).resolves.toEqual({
+      published: 1, unpublished: 4, active: 2, inactive: 3, blocked: 2, churned: 1, newOwners: 3,
+    });
+    expect(mockSupabase.eq).toHaveBeenCalledWith('role.name', 'owner');
+  });
+
+  it('returns zeros when the queries fail', async () => {
+    mockSupabase.limit
+      .mockReturnValueOnce(mockSupabase)
+      .mockReturnValueOnce(mockSupabase)
+      .mockReturnValueOnce({ data: null, error: { message: 'boom' } } as any);
+    mockSupabase.gte
+      .mockReturnValueOnce(mockSupabase)
+      .mockReturnValueOnce(mockSupabase)
+      .mockReturnValueOnce({ count: null, error: { message: 'boom' } } as any);
+    await expect(getClubStatus()).resolves.toEqual({
+      published: 0, unpublished: 0, active: 0, inactive: 0, blocked: 0, churned: 0, newOwners: 0,
+    });
+  });
+});
+
+describe('getGrowthMetrics', () => {
+  it('calls the platform RPC with the period days', async () => {
+    const metrics = { beneficiaries_total: 71, mrr: 12499 };
+    mockSupabase.rpc.mockResolvedValueOnce({ data: metrics, error: null });
+    await expect(getGrowthMetrics('2026-11-01', '2026-11-30')).resolves.toEqual(metrics);
+    expect(mockSupabase.rpc).toHaveBeenCalledWith('platform_growth_metrics', {
+      p_from: '2026-11-01',
+      p_to: '2026-11-30',
+    });
+  });
+
+  it('returns null when the RPC fails (e.g. not a platform admin)', async () => {
+    mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501' } });
+    await expect(getGrowthMetrics('2026-11-01', '2026-11-30')).resolves.toBeNull();
   });
 });
