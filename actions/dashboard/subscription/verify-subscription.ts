@@ -63,6 +63,8 @@ export async function verifySubscriptionAction(
           organizationId: existing.organization_id,
           plan: existing.plan,
           preapprovalId,
+          externalReference: subscription.external_reference,
+          amount: subscription.auto_recurring?.transaction_amount,
         });
       }
 

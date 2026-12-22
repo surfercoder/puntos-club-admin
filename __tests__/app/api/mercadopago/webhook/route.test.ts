@@ -33,6 +33,11 @@ jest.mock('mercadopago/dist/clients/preApproval', () => ({
   })),
 }));
 
+const mockInvoiceGet = jest.fn();
+jest.mock('mercadopago/dist/clients/invoice', () => ({
+  Invoice: jest.fn().mockImplementation(() => ({ get: mockInvoiceGet })),
+}));
+
 jest.mock('@/lib/supabase/admin', () => ({
   createAdminClient: jest.fn(() => ({
     from: jest.fn((table: string) => ({
@@ -170,11 +175,12 @@ describe('MercadoPago Webhook Route', () => {
 
     await POST(makeRequest({ type: 'subscription_preapproval', data: { id: 'pa_aut' } }));
 
-    expect(mockActivate).toHaveBeenCalledWith(expect.anything(), {
+    expect(mockActivate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       organizationId: 7,
       plan: 'advance',
       preapprovalId: 'pa_aut',
-    });
+      externalReference: 'u1|advance',
+    }));
   });
 
   it('repeated authorized webhook (monthly payment) does NOT re-activate the subscription', async () => {
@@ -267,13 +273,28 @@ describe('MercadoPago Webhook Route', () => {
     expect(response.status).toBe(200);
   });
 
-  it('processes subscription_authorized_payment event type', async () => {
-    mockMaybeSingle.mockResolvedValueOnce({
-      data: { id: 1, organization_id: 1, plan: 'advance' },
-    });
+  it.each([
+    ['rejected', expect.any(String)],
+    ['approved', null],
+  ])('payment %s sets payment_failed_at on the preapproval', async (status, expected) => {
+    mockInvoiceGet.mockResolvedValueOnce({ preapproval_id: 'pre_1', payment: { status } });
 
-    const response = await POST(makeRequest({ type: 'subscription_authorized_payment', data: { id: 'pa_123' } }));
+    const response = await POST(makeRequest({ type: 'subscription_authorized_payment', data: { id: 'inv_1' } }));
+
     expect(response.status).toBe(200);
+    expect(mockInvoiceGet).toHaveBeenCalledWith({ id: 'inv_1' });
+    expect(updatesByTable.subscription).toEqual([{ payment_failed_at: expected }]);
+    expect(mockUpdateEq).toHaveBeenCalledWith('mp_preapproval_id', 'pre_1');
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it('ignores a pending payment', async () => {
+    mockInvoiceGet.mockResolvedValueOnce({ preapproval_id: 'pre_1', payment: { status: 'pending' } });
+
+    const response = await POST(makeRequest({ type: 'subscription_authorized_payment', data: { id: 'inv_1' } }));
+
+    expect(response.status).toBe(200);
+    expect(updatesByTable.subscription).toBeUndefined();
   });
 
   it('creates new subscription when not in DB - webhook arrives before onboarding', async () => {
@@ -300,6 +321,32 @@ describe('MercadoPago Webhook Route', () => {
 
     const response = await POST(makeRequest({ type: 'subscription_preapproval', data: { id: 'pa_new' } }));
     expect(response.status).toBe(200);
+  });
+
+  it('hands the coupon reference and the MP amount to the activation', async () => {
+    mockGet.mockResolvedValueOnce({
+      status: 'authorized',
+      external_reference: 'u1|advance|9',
+      auto_recurring: { transaction_amount: 9999 },
+    });
+    mockMaybeSingle.mockResolvedValueOnce({ data: { id: 1, organization_id: 7, plan: 'advance' } });
+    await POST(makeRequest({ type: 'subscription_preapproval', data: { id: 'pa_c' } }));
+    expect(mockActivate).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
+      externalReference: 'u1|advance|9', amount: 9999,
+    }));
+
+    // Sin fila todavía (llegó antes que el onboarding)
+    mockGet.mockResolvedValueOnce({
+      status: 'authorized',
+      external_reference: 'u1|advance|9',
+      auto_recurring: { transaction_amount: 9999 },
+    });
+    mockMaybeSingle.mockResolvedValueOnce({ data: null });
+    mockMaybeSingle.mockResolvedValueOnce({ data: { organization_id: 1 } });
+    await POST(makeRequest({ type: 'subscription_preapproval', data: { id: 'pa_d' } }));
+    expect(mockActivate).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
+      organizationId: 1, externalReference: 'u1|advance|9', amount: 9999,
+    }));
   });
 
   it('stores the amount MP is actually charging for a new subscription, not the promo price', async () => {

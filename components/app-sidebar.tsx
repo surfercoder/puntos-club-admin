@@ -20,6 +20,7 @@ import {
   MessagesSquare,
   KeyRound,
   Ticket,
+  TicketPercent,
   Shield,
   Users,
   HandHeart,
@@ -113,6 +114,7 @@ export function AppSidebar({
         { title: t("platformMessages"), url: "/dashboard/messages", icon: MessagesSquare },
         { title: t("platformBroadcasts"), url: "/dashboard/broadcasts", icon: Megaphone },
         { title: t("redemptions"), url: "/dashboard/redemption", icon: Ticket },
+        { title: t("coupons"), url: "/dashboard/coupon", icon: TicketPercent },
         { title: t("subscriptions"), url: "/dashboard/subscription", icon: Wallet },
         { title: t("userRoles"), url: "/dashboard/user-role", icon: Shield },
       ]

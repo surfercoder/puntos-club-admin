@@ -283,7 +283,8 @@
     "opportunitiesActivation": "Activación",
     "opportunitiesGrowth": "Crecimiento y venta",
     "opportunitiesLowUsage": "Baja utilización",
-    "opportunitiesRetention": "Retención y recuperación"
+    "opportunitiesRetention": "Retención y recuperación",
+    "coupons": "Cupones"
   },
   "Breadcrumb": {
     "panel": "Panel",
@@ -573,28 +574,6 @@
         "taxIdPlaceholder": "Ingresa el CUIT o RUT (opcional)",
         "publicInfo": "Información pública",
         "publicInfoPlaceholder": "Texto que verán los clientes en la app: sucursales, teléfono, mail de contacto, instagram, etc."
-      },
-      "detailPage": {
-        "subtitle": "Detalles de la organización y productos disponibles",
-        "editButton": "Editar Organización",
-        "infoSectionTitle": "Información de la Organización",
-        "nameLabel": "Nombre",
-        "legalNameLabel": "Razón Social",
-        "taxIdLabel": "CUIT/RUT",
-        "createdAtLabel": "Fecha de Creación",
-        "productsTitle": "Productos Disponibles para Canje",
-        "productsDescription": "Productos que los usuarios pueden canjear con sus puntos",
-        "manageProducts": "Administrar Productos",
-        "productsFetchError": "Error al cargar productos",
-        "noProducts": "Aún no hay productos disponibles para canje.",
-        "productNameHeader": "Nombre del Producto",
-        "descriptionHeader": "Descripción",
-        "categoryHeader": "Categoría",
-        "pointsRequiredHeader": "Puntos Requeridos",
-        "availableStockHeader": "Stock Disponible",
-        "pointsUnit": "pts",
-        "unitsLabel": "{count} unidades",
-        "outOfStock": "Sin stock"
       },
       "hide": {
         "badge": "Oculta",
@@ -2251,17 +2230,41 @@
         "all": "Todas"
       },
       "reasons": {
-        "no_publication": "Club sin publicar a 3 días del alta.",
-        "no_first_sale": "Publicado hace más de 7 días y todavía sin ventas.",
+        "no_rewards": "No cargó premios.",
+        "no_mother_rule": "No cargó la regla madre.",
+        "no_branch": "No creó una sucursal.",
+        "no_cashier": "No creó un cajero.",
+        "ready_not_published": "Completó todos los requisitos, pero no publicó.",
+        "no_first_sale": "Publicó su club, pero nunca asignó puntos.",
+        "no_beneficiaries": "Publicó su club, pero no tiene beneficiarios.",
         "near_plan_limit": "Cerca del tope del plan: {features}.",
         "trial_with_sales": "En Trial con {sales, plural, one {# venta} other {# ventas}} en los últimos 7 días.",
         "inactive": "Sin ventas desde el {date}.",
-        "payment_paused": "Suscripción pausada por falta de pago.",
+        "few_beneficiaries": "Tiene menos de 10 beneficiarios ({count}).",
+        "no_notifications": "Nunca envió una notificación.",
+        "no_points": "Nunca realizó una asignación de puntos.",
+        "no_redemptions": "Nunca registró un canje.",
+        "inactive_15": "No registra operaciones hace 15 días (última: {date}).",
+        "inactive_30": "No registra operaciones hace más de 30 días (última: {date}).",
+        "operations_drop": "Disminuyó considerablemente su cantidad de operaciones: {current} en los últimos 30 días contra {previous} en los 30 anteriores.",
+        "payment_paused": "Está bloqueado por deuda: Mercado Pago pausó la suscripción.",
         "cancelled": "Canceló la suscripción y volvió a Trial.",
-        "promo_ending": "El 50% OFF vence el {date}."
+        "promo_ending": "Está próximo a finalizar su bonificación: el 50% OFF vence el {date}.",
+        "downgrade_advance_trial": "Bajó de Advance a Trial.",
+        "downgrade_pro_advance": "Bajó de Pro a Advance.",
+        "downgrade_pro_trial": "Bajó de Pro a Trial.",
+        "churned": "Se dio de baja de la plataforma: canceló hace más de 30 días y no volvió a operar.",
+        "payment_overdue": "Tiene un pago vencido: Mercado Pago rechazó el cobro y lo está reintentando.",
+        "no_login_30": "No utiliza la plataforma hace más de 30 días (último ingreso: {date}).",
+        "notifications_80": "Alcanzó el 80% de las notificaciones disponibles.",
+        "notifications_exhausted": "Agotó sus notificaciones.",
+        "beneficiaries_80": "Alcanzó el 80% del máximo de beneficiarios.",
+        "beneficiaries_max": "Alcanzó el máximo de beneficiarios.",
+        "branches_near": "Está próximo al límite de sucursales de su plan.",
+        "cashiers_near": "Está próximo al límite de cajeros de su plan."
       },
       "features": {
-        "beneficiaries": "Socios",
+        "beneficiaries": "Beneficiarios",
         "push_notifications_monthly": "Notificaciones",
         "cashiers": "Cajeros",
         "branches": "Sucursales",
@@ -2283,7 +2286,134 @@
         "nextFollowUpAt": "Próximo seguimiento",
         "notes": "Observaciones",
         "status": "Estado"
+      },
+      "activationPending": {
+        "title": "Owners pendientes de activación",
+        "registered": "{days, plural, =0 {Registrado hoy} one {Registrado hace # día} other {Registrado hace # días}}",
+        "progress": "Avance de la activación",
+        "restDone": "Los demás requisitos están completos.",
+        "contact": "Contactar",
+        "enter": "Ingresar al club",
+        "steps": {
+          "rewards": {
+            "done": "Premios cargados",
+            "pending": "Premios pendientes"
+          },
+          "mother_rule": {
+            "done": "Regla madre cargada",
+            "pending": "Regla madre pendiente"
+          },
+          "branch": {
+            "done": "Sucursal creada",
+            "pending": "Sucursal pendiente"
+          },
+          "cashier": {
+            "done": "Cajero creado",
+            "pending": "Cajero pendiente"
+          }
+        }
+      },
+      "growth": {
+        "nearLimit": "Próximo al límite",
+        "atLimit": "Límite alcanzado",
+        "detected": "Oportunidad detectada",
+        "upgrade": "Evaluar una mejora al plan {plan}.",
+        "topPlan": "Ya está en el plan más alto: evaluar una carga adicional."
       }
+    },
+    "ownerProfile": {
+      "published": "Publicado",
+      "unpublished": "Sin publicar",
+      "blocked": "Bloqueado",
+      "noOwner": "Este club no tiene owner: el nombre y apellido no se pueden editar.",
+      "publicHint": "El teléfono, el correo, el nombre comercial y el rubro también los ven los beneficiarios en el perfil del club. Las observaciones y el responsable comercial son internos.",
+      "save": "Guardar",
+      "saving": "Guardando...",
+      "invalid": "Revisá los datos marcados.",
+      "contact": {
+        "title": "Datos de contacto",
+        "owner": "Responsable"
+      },
+      "usage": {
+        "title": "Utilización del club",
+        "beneficiaries": "Beneficiarios",
+        "operations": "Operaciones del mes",
+        "rewards": "Premios publicados",
+        "redemptions": "Canjes del mes",
+        "branches": "Sucursales",
+        "cashiers": "Cajeros",
+        "lastOperation": "Última operación",
+        "never": "Nunca"
+      },
+      "internal": {
+        "title": "Datos comerciales"
+      },
+      "fields": {
+        "first_name": "Nombre del owner",
+        "last_name": "Apellido del owner",
+        "contact_phone": "Teléfono de contacto",
+        "contact_email": "Correo electrónico de contacto",
+        "name": "Nombre comercial",
+        "industry": "Rubro",
+        "street": "Calle",
+        "number": "Altura",
+        "city": "Ciudad",
+        "state": "Provincia",
+        "zip_code": "Código postal",
+        "business_name": "Razón social",
+        "tax_id": "CUIT",
+        "account_manager": "Responsable comercial asignado",
+        "internal_notes": "Observaciones internas",
+        "billing": "Datos de facturación",
+        "address": "Domicilio"
+      },
+      "actions": {
+        "title": "Acciones administrativas",
+        "whatsapp": "Contactar por WhatsApp",
+        "whatsappMissing": "WhatsApp: sin teléfono cargado",
+        "email": "Enviar correo electrónico",
+        "emailMissing": "Correo: sin email cargado",
+        "edit": "Editar datos de contacto",
+        "plan": "Gestionar plan y bonificaciones",
+        "history": "Consultar historial comercial",
+        "block": "Bloquear club (lo oculta a los beneficiarios)",
+        "unblock": "Desbloquear club"
+      },
+      "history": {
+        "title": "Historial comercial",
+        "created": "Alta del club: {date}",
+        "planChange": "{date}: cambió de {from} a {to}",
+        "lastContact": "último contacto {date}",
+        "empty": "Sin oportunidades registradas.",
+        "messages": "Ver mensajes con el club"
+      }
+    },
+    "coupon": {
+      "requestFailed": "No pudimos completar la acción. Probá de nuevo.",
+      "title": "Cupones de descuento",
+      "description": "Códigos que los owners usan al pagar Advance o Pro.",
+      "error": "Error al obtener cupones",
+      "empty": "Todavía no hay cupones.",
+      "fields": {
+        "code": "Código",
+        "percentOff": "% de descuento",
+        "discountMonths": "Meses de descuento",
+        "plans": "Planes",
+        "startsOn": "Válido desde",
+        "endsOn": "Válido hasta"
+      },
+      "plans": {
+        "advance": "Advance",
+        "pro": "Pro"
+      },
+      "validity": "Vigencia",
+      "uses": "Clubes que lo usaron",
+      "help": "El % se descuenta de lo que el club pagaría ese mes (encima del 50% de promo) durante los meses indicados. 100% = gratis esos meses. Un uso por club.",
+      "createButton": "Crear cupón",
+      "created": "Cupón creado",
+      "deleted": "Cupón eliminado",
+      "deleteTitle": "Eliminar cupón",
+      "deleteConfirm": "¿Eliminar el cupón {code}?"
     }
   },
   "Onboarding": {
@@ -2438,7 +2568,9 @@
         "advance": "Quiero mi plan Advance",
         "pro": "Quiero mi plan Pro"
       },
-      "notificationsNote": "Las notificaciones incluidas se otorgan por única vez y no se renuevan mensualmente. Próximamente podrás adquirir paquetes adicionales."
+      "notificationsNote": "Las notificaciones incluidas se otorgan por única vez y no se renuevan mensualmente. Próximamente podrás adquirir paquetes adicionales.",
+      "couponLabel": "Cupón de descuento (opcional)",
+      "couponPlaceholder": "Ej: PUNTOS2027"
     },
     "step4": {
       "categoryName": "Nombre de la categoría",
@@ -3081,6 +3213,15 @@
       "invalidMessage": "Escribí una consulta de hasta 500 caracteres.",
       "notConfigured": "Clubi todavía no está disponible.",
       "planNotIncluded": "Clubi está incluido en el plan Pro."
+    },
+    "coupon": {
+      "invalid": "Ese cupón no existe o no está vigente.",
+      "wrongPlan": "Ese cupón no aplica a este plan.",
+      "alreadyUsed": "Tu club ya usó este cupón.",
+      "invalidForm": "Revisá los datos del cupón.",
+      "duplicate": "Ya existe un cupón con ese código.",
+      "saveFailed": "No pudimos guardar el cupón.",
+      "inUse": "Ese cupón ya lo usó algún club y no se puede eliminar."
     }
   },
   "Actions": {
@@ -3118,7 +3259,8 @@
     "userRoleUpdated": "Se actualizó el rol correctamente.",
     "platformMessageSent": "Mensaje enviado.",
     "platformBroadcastSent": "Comunicado enviado: {sent} entregados, {failed} fallidos.",
-    "opportunityUpdated": "Seguimiento guardado."
+    "opportunityUpdated": "Seguimiento guardado.",
+    "ownerProfileUpdated": "Ficha guardada."
   },
   "Validation": {
     "addressRequired": "Elegí una dirección.",

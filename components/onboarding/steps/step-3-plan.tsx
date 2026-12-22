@@ -37,6 +37,7 @@ export function Step3Plan({ onNext, onBack, initialPlan = 'trial', userEmail = '
   );
   const [loading, setLoading] = useState(false);
   const [payerEmail, setPayerEmail] = useState<string>(() => userEmail);
+  const [couponCode, setCouponCode] = useState('');
   const [planLimits, setPlanLimits] = useState<PlanLimitsByPlan | null>(null);
 
   useEffect(() => {
@@ -64,7 +65,11 @@ export function Step3Plan({ onNext, onBack, initialPlan = 'trial', userEmail = '
       const res = await fetch('/api/mercadopago/create-subscription', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId: selected, payerEmail: trimmedPayerEmail }),
+        body: JSON.stringify({
+          planId: selected,
+          payerEmail: trimmedPayerEmail,
+          couponCode: couponCode.trim() || undefined,
+        }),
       });
 
       if (!res.ok) {
@@ -109,6 +114,15 @@ export function Step3Plan({ onNext, onBack, initialPlan = 'trial', userEmail = '
             disabled={loading}
           />
           <p className="text-xs text-muted-foreground">{t('payerEmailHelp')}</p>
+          <Label htmlFor="coupon-code" className="pt-2">{t('couponLabel')}</Label>
+          <Input
+            id="coupon-code"
+            autoCapitalize="characters"
+            value={couponCode}
+            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+            placeholder={t('couponPlaceholder')}
+            disabled={loading}
+          />
         </div>
       )}
 

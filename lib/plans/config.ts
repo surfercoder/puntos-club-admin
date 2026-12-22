@@ -191,6 +191,15 @@ export function planChargeAmount(plan: PlanType, promoActive: boolean): number {
   return promoActive ? promo : PLAN_LIST_PRICES[plan] ?? promo;
 }
 
+/**
+ * Monto con cupón. El 100% no baja el monto (MP no acepta 0): esos meses
+ * gratis se dan corriendo el primer cobro (ver create-subscription).
+ */
+export function couponAmount(base: number, percentOff: number | null | undefined): number {
+  if (!percentOff || percentOff >= 100) return base;
+  return Math.round((base * (100 - percentOff)) / 100);
+}
+
 /** Planes que se pagan con Mercado Pago (los que tienen precio > 0) */
 export function isPaidPlan(plan: PlanType): boolean {
   const price = PLAN_PRICES[plan];

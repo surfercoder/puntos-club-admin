@@ -8,6 +8,12 @@ jest.mock('@/lib/env', () => ({
 
 import { POST } from '@/app/api/mercadopago/create-subscription/route';
 
+const mockFindCoupon = jest.fn();
+jest.mock('@/lib/mercadopago/coupon', () => ({
+  addMonths: jest.requireActual('@/lib/mercadopago/coupon').addMonths,
+  findUsableCoupon: (...args: unknown[]) => mockFindCoupon(...args),
+}));
+
 const mockGetUser = jest.fn();
 const mockCreate = jest.fn();
 
@@ -395,6 +401,45 @@ describe('MercadoPago Create Subscription Route', () => {
       mockOrg([]);
       await POST(request);
       expect(mockCreate.mock.calls[0][0].body.auto_recurring.transaction_amount).toBe(12499);
+    });
+  });
+
+  describe('coupons', () => {
+    const withCoupon = (couponCode: string) => ({
+      json: () => Promise.resolve({ planId: 'advance', couponCode }),
+      headers: { get: () => null },
+    }) as any;
+
+    it('ignores a blank coupon code', async () => {
+      const response = await POST(withCoupon('  '));
+      expect(response.status).toBe(200);
+      expect(mockFindCoupon).not.toHaveBeenCalled();
+    });
+
+    it('rejects a coupon that is not usable, with no checkout', async () => {
+      mockFindCoupon.mockResolvedValueOnce({ error: 'coupon.invalid' });
+      const response = await POST(withCoupon('nope'));
+      expect(response.status).toBe(400);
+      expect((await response.json()).error).toBe('coupon.invalid');
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
+    it('discounts the charge and tags the external_reference with the coupon id', async () => {
+      mockFindCoupon.mockResolvedValueOnce({ coupon: { id: 9, code: 'P27', percent_off: 20, discount_months: 3 } });
+      await POST(withCoupon('p27'));
+      expect(mockFindCoupon).toHaveBeenCalledWith(expect.anything(), 'p27', 'advance', 42);
+      const body = mockCreate.mock.calls[0][0].body;
+      expect(body.auto_recurring.transaction_amount).toBe(9999);
+      expect(body.external_reference).toBe('u1|advance|9');
+    });
+
+    it('100% keeps the price and pushes the first charge N months out', async () => {
+      mockFindCoupon.mockResolvedValueOnce({ coupon: { id: 9, code: 'FREE', percent_off: 100, discount_months: 3 } });
+      await POST(withCoupon('FREE'));
+      const { auto_recurring } = mockCreate.mock.calls[0][0].body;
+      expect(auto_recurring.transaction_amount).toBe(12499);
+      const months = (new Date(auto_recurring.start_date).getTime() - Date.now()) / (30 * 24 * 3600 * 1000);
+      expect(months).toBeGreaterThan(2.8);
     });
   });
 });

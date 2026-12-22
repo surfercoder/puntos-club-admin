@@ -18,6 +18,10 @@ jest.mock('@/components/dashboard/opportunity/opportunity-card', () => ({
   ),
 }));
 
+jest.mock('@/components/dashboard/opportunity/activation-pending', () => ({
+  ActivationPending: () => <div data-testid="activation-pending" />,
+}));
+
 function chain(result: unknown) {
   const c: Record<string, jest.Mock | unknown> = {};
   for (const m of ['select', 'eq', 'in', 'order']) c[m] = jest.fn(() => c);
@@ -60,6 +64,13 @@ describe('OpportunityCategoryPage', () => {
     expect(owners.in).toHaveBeenCalledWith('organization_id', [4, 9]);
     expect(screen.getAllByTestId('card').map((c) => c.textContent)).toEqual(['1:2', '2:0']);
     expect(screen.getByRole('link', { name: 'filters.open' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByTestId('activation-pending')).not.toBeInTheDocument();
+  });
+
+  it('activacion suma el panel de owners pendientes', async () => {
+    mockFrom.mockReturnValueOnce(chain({ data: [] }));
+    render(await call('activacion'));
+    expect(screen.getByTestId('activation-pending')).toBeInTheDocument();
   });
 
   it('filtra por un estado puntual', async () => {

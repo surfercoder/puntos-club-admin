@@ -59,3 +59,34 @@ export const ClubProfileSchema = z.object({
   timezone: z.string().nullable(),
   address: ClubProfileAddressSchema.optional(),
 });
+
+const optionalText = (max: number) =>
+  z.string().trim().max(max).transform((v) => v || null);
+
+/**
+ * Ficha del owner (superadmin): los 9 datos editables del ticket. El teléfono y
+ * el correo de contacto son los de la org (los mismos que muestran el detector
+ * y el perfil público), no el login del owner: ese es el de auth.users.
+ */
+export const OwnerProfileSchema = z.object({
+  first_name: z.string().trim().min(1, 'firstNameRequired').max(80),
+  last_name: z.string().trim().min(1, 'lastNameRequired').max(80),
+  contact_phone: optionalText(40),
+  contact_email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .transform((v) => v || null)
+    .pipe(z.email('emailInvalid').nullable()),
+  name: z.string().trim().min(1, 'nameRequired').max(120),
+  industry: optionalText(80),
+  street: z.string().trim().max(120),
+  number: z.string().trim().max(20),
+  city: z.string().trim().max(80),
+  state: z.string().trim().max(80),
+  zip_code: z.string().trim().max(20),
+  business_name: optionalText(160),
+  tax_id: optionalText(20),
+  internal_notes: optionalText(4000),
+  account_manager: optionalText(120),
+});

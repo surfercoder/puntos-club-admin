@@ -281,6 +281,22 @@ describe('PlanSelector', () => {
     });
   });
 
+  it('sends the coupon code typed at checkout', async () => {
+    (usePlanUsage as jest.Mock).mockReturnValue({ summary: mockSummary, isLoading: false });
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ initPoint: 'https://mp.com/pay', preapprovalId: 'pre-123' }),
+    });
+
+    await act(async () => { render(<PlanSelector />); });
+    fireEvent.click(screen.getByRole('button', { name: 'cta.advance' }));
+    fireEvent.change(screen.getByLabelText('couponLabel'), { target: { value: 'puntos2027' } });
+    await act(async () => { fireEvent.click(screen.getByText(/upgradeTo/)); });
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body).couponCode).toBe('PUNTOS2027');
+  });
+
   it('shows error toast when fetch fails', async () => {
     (usePlanUsage as jest.Mock).mockReturnValue({
       summary: mockSummary,

@@ -40,7 +40,7 @@ export async function sendPlatformAlert(subject: string, heading: string, intro:
  * UPDATE (`.eq('plan', anterior)`): el webhook y verify-subscription llegan
  * juntos para el mismo pago y solo el que gana manda la alerta.
  */
-export async function changeOrgPlan(admin: AdminClient, organizationId: number, plan: string): Promise<void> {
+export async function changeOrgPlan(admin: AdminClient, organizationId: number, plan: string, attempt = 0): Promise<void> {
   const { data: org } = await admin.from('organization').select('name, plan').eq('id', organizationId).maybeSingle();
 
   if (!org) {
@@ -51,13 +51,16 @@ export async function changeOrgPlan(admin: AdminClient, organizationId: number, 
 
   const { data: changed } = await admin
     .from('organization')
-    .update({ plan })
+    // previous_plan + plan_changed_at alimentan los downgrades de Retención.
+    .update({ plan, previous_plan: org.plan, plan_changed_at: new Date().toISOString() })
     .eq('id', organizationId)
     .eq('plan', org.plan)
     .select('id');
-  // Perdió la carrera contra otro request: se escribe igual, como antes de las
-  // alertas (gana la última activación), pero sin mandar un segundo mail.
+  // Perdió la carrera: se relee y reintenta, así previous_plan es el plan que
+  // realmente se reemplaza (si el otro ya escribió este plan, sale sin mail).
+  // ponytail: 3 intentos y después escritura ciega (gana la última activación).
   if (!changed?.length) {
+    if (attempt < 2) return changeOrgPlan(admin, organizationId, plan, attempt + 1);
     await admin.from('organization').update({ plan }).eq('id', organizationId);
     return;
   }

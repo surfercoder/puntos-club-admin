@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { detectOpportunities } from '@/actions/dashboard/opportunity/actions';
+import { ActivationPending } from '@/components/dashboard/opportunity/activation-pending';
 import { CATEGORY_STYLE } from '@/components/dashboard/opportunity/opportunity-meta';
 import { OpportunityCard } from '@/components/dashboard/opportunity/opportunity-card';
 import { getCurrentUser } from '@/lib/auth/get-current-user';
@@ -72,6 +73,8 @@ export default async function OpportunityCategoryPage({
           <p className="text-muted-foreground">{t(`categories.${category}.description`)}</p>
         </div>
       </div>
+
+      {category === 'activation' && <ActivationPending />}
 
       <nav aria-label={t('filterLabel')} className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (

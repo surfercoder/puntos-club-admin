@@ -83,6 +83,24 @@ describe('OpportunityCard', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(5);
   });
 
+  it('baja utilización: última operación y caída de operaciones', async () => {
+    render(
+      await OpportunityCard({
+        opportunity: {
+          ...base,
+          category: 'low_usage',
+          reason: 'operations_drop',
+          detail: { last_operation: '2026-11-01T15:00:00Z', beneficiaries: 7, current: 9, previous: 40 },
+        },
+        owners: [],
+        locale: 'es-AR',
+      }),
+    );
+    expect(
+      screen.getByText(/"date":"1\/11\/2026","count":7,"current":9,"previous":40/),
+    ).toBeInTheDocument();
+  });
+
   it('motivo sin fecha ni detalle', async () => {
     render(
       await OpportunityCard({
@@ -92,5 +110,53 @@ describe('OpportunityCard', () => {
       }),
     );
     expect(screen.getByText(/reasons.payment_paused .*"sales":0,"date":""/)).toBeInTheDocument();
+  });
+
+  it('crecimiento: insignia, barras de uso y plan sugerido', async () => {
+    render(
+      await OpportunityCard({
+        opportunity: {
+          ...base,
+          reason: 'beneficiaries_80',
+          detail: {
+            features: [
+              { feature: 'beneficiaries', usage: 920, limit: 1000 },
+              { feature: 'push_notifications_monthly', usage: 85, limit: 100 },
+            ],
+            next_plan: 'pro',
+          },
+        },
+        owners: [],
+        locale: 'es-AR',
+      }),
+    );
+    expect(screen.getByText('growth.nearLimit')).toBeInTheDocument();
+    expect(screen.getByText('920 / 1.000')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'features.push_notifications_monthly' })).toHaveAttribute('aria-valuenow', '85');
+    expect(screen.getByText(/growth.upgrade .*plans.pro/)).toBeInTheDocument();
+  });
+
+  it('crecimiento en el plan más alto y con el tope alcanzado', async () => {
+    render(
+      await OpportunityCard({
+        opportunity: { ...base, reason: 'notifications_exhausted', detail: { features: [], next_plan: null } },
+        owners: [],
+        locale: 'es-AR',
+      }),
+    );
+    expect(screen.getByText('growth.atLimit')).toBeInTheDocument();
+    expect(screen.getByText('growth.topPlan')).toBeInTheDocument();
+  });
+
+  it('crecimiento sin features en el detalle', async () => {
+    render(
+      await OpportunityCard({
+        opportunity: { ...base, reason: 'beneficiaries_max', detail: { next_plan: 'enterprise' } },
+        owners: [],
+        locale: 'es-AR',
+      }),
+    );
+    expect(screen.getByText('growth.atLimit')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 });

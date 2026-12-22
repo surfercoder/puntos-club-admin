@@ -177,6 +177,17 @@ describe('Step3Plan', () => {
     expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body).payerEmail).toBe('ana@example.com');
   });
 
+  it('sends the coupon code uppercased', async () => {
+    okSubscription({ initPoint: 'https://mp/checkout' });
+    renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });
+
+    fireEvent.change(screen.getByLabelText('couponLabel'), { target: { value: ' puntos2027 ' } });
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body).couponCode).toBe('PUNTOS2027');
+  });
+
   it('surfaces the API error message on a failed response', async () => {
     (global.fetch as jest.Mock).mockResolvedValue({ ok: false, json: async () => ({ error: 'Plan agotado' }) });
     renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });

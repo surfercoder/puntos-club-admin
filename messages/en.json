@@ -283,7 +283,8 @@
     "opportunitiesActivation": "Activation",
     "opportunitiesGrowth": "Growth and sales",
     "opportunitiesLowUsage": "Low usage",
-    "opportunitiesRetention": "Retention and recovery"
+    "opportunitiesRetention": "Retention and recovery",
+    "coupons": "Coupons"
   },
   "Breadcrumb": {
     "panel": "Dashboard",
@@ -573,28 +574,6 @@
         "taxIdPlaceholder": "Enter tax ID (optional)",
         "publicInfo": "Public info",
         "publicInfoPlaceholder": "Text customers see in the app: branches, phone, contact email, instagram, etc."
-      },
-      "detailPage": {
-        "subtitle": "Organization details and available products",
-        "editButton": "Edit Organization",
-        "infoSectionTitle": "Organization Information",
-        "nameLabel": "Name",
-        "legalNameLabel": "Legal Name",
-        "taxIdLabel": "Tax ID",
-        "createdAtLabel": "Creation Date",
-        "productsTitle": "Products Available for Redemption",
-        "productsDescription": "Products that users can redeem with their points",
-        "manageProducts": "Manage Products",
-        "productsFetchError": "Error loading products",
-        "noProducts": "No products available for redemption yet.",
-        "productNameHeader": "Product Name",
-        "descriptionHeader": "Description",
-        "categoryHeader": "Category",
-        "pointsRequiredHeader": "Points Required",
-        "availableStockHeader": "Available Stock",
-        "pointsUnit": "pts",
-        "unitsLabel": "{count} units",
-        "outOfStock": "Out of stock"
       },
       "hide": {
         "badge": "Hidden",
@@ -2251,14 +2230,38 @@
         "all": "All"
       },
       "reasons": {
-        "no_publication": "Club still unpublished 3 days after signing up.",
-        "no_first_sale": "Published over 7 days ago and still no sales.",
+        "no_rewards": "Has not added rewards.",
+        "no_mother_rule": "Has not set the base rule.",
+        "no_branch": "Has not created a branch.",
+        "no_cashier": "Has not created a cashier.",
+        "ready_not_published": "Met every requirement, but has not published.",
+        "no_first_sale": "Published the club, but never gave out points.",
+        "no_beneficiaries": "Published the club, but has no members.",
         "near_plan_limit": "Close to the plan limit: {features}.",
         "trial_with_sales": "On Trial with {sales, plural, one {# sale} other {# sales}} in the last 7 days.",
         "inactive": "No sales since {date}.",
-        "payment_paused": "Subscription paused for non-payment.",
+        "few_beneficiaries": "Has fewer than 10 members ({count}).",
+        "no_notifications": "Has never sent a notification.",
+        "no_points": "Has never given out points.",
+        "no_redemptions": "Has never recorded a redemption.",
+        "inactive_15": "No activity in the last 15 days (last: {date}).",
+        "inactive_30": "No activity in over 30 days (last: {date}).",
+        "operations_drop": "Activity dropped sharply: {current} in the last 30 days versus {previous} in the 30 before.",
+        "payment_paused": "Blocked for debt: Mercado Pago paused the subscription.",
         "cancelled": "Cancelled the subscription and went back to Trial.",
-        "promo_ending": "The 50% OFF ends on {date}."
+        "promo_ending": "Commercial discount ending soon: the 50% OFF ends on {date}.",
+        "downgrade_advance_trial": "Downgraded from Advance to Trial.",
+        "downgrade_pro_advance": "Downgraded from Pro to Advance.",
+        "downgrade_pro_trial": "Downgraded from Pro to Trial.",
+        "churned": "Left the platform: cancelled over 30 days ago and has not operated since.",
+        "payment_overdue": "Has an overdue payment: Mercado Pago rejected the charge and is retrying.",
+        "no_login_30": "Has not used the platform in over 30 days (last sign-in: {date}).",
+        "notifications_80": "Used 80% of the available notifications.",
+        "notifications_exhausted": "Ran out of notifications.",
+        "beneficiaries_80": "Reached 80% of the member limit.",
+        "beneficiaries_max": "Reached the member limit.",
+        "branches_near": "Close to the branch limit of its plan.",
+        "cashiers_near": "Close to the cashier limit of its plan."
       },
       "features": {
         "beneficiaries": "Members",
@@ -2283,7 +2286,134 @@
         "nextFollowUpAt": "Next follow-up",
         "notes": "Notes",
         "status": "Status"
+      },
+      "activationPending": {
+        "title": "Owners pending activation",
+        "registered": "{days, plural, =0 {Signed up today} one {Signed up # day ago} other {Signed up # days ago}}",
+        "progress": "Activation progress",
+        "restDone": "The other requirements are complete.",
+        "contact": "Contact",
+        "enter": "Open club",
+        "steps": {
+          "rewards": {
+            "done": "Rewards added",
+            "pending": "Rewards pending"
+          },
+          "mother_rule": {
+            "done": "Base rule set",
+            "pending": "Base rule pending"
+          },
+          "branch": {
+            "done": "Branch created",
+            "pending": "Branch pending"
+          },
+          "cashier": {
+            "done": "Cashier created",
+            "pending": "Cashier pending"
+          }
+        }
+      },
+      "growth": {
+        "nearLimit": "Close to the limit",
+        "atLimit": "Limit reached",
+        "detected": "Opportunity detected",
+        "upgrade": "Consider an upgrade to the {plan} plan.",
+        "topPlan": "Already on the top plan: consider an extra top-up."
       }
+    },
+    "ownerProfile": {
+      "published": "Published",
+      "unpublished": "Unpublished",
+      "blocked": "Blocked",
+      "noOwner": "This club has no owner: first and last name can't be edited.",
+      "publicHint": "Phone, email, trade name and industry are also shown to members on the club profile. Internal notes and account manager stay internal.",
+      "save": "Save",
+      "saving": "Saving...",
+      "invalid": "Check the highlighted fields.",
+      "contact": {
+        "title": "Contact details",
+        "owner": "Owner"
+      },
+      "usage": {
+        "title": "Club usage",
+        "beneficiaries": "Members",
+        "operations": "Operations this month",
+        "rewards": "Published rewards",
+        "redemptions": "Redemptions this month",
+        "branches": "Branches",
+        "cashiers": "Cashiers",
+        "lastOperation": "Last operation",
+        "never": "Never"
+      },
+      "internal": {
+        "title": "Commercial details"
+      },
+      "fields": {
+        "first_name": "Owner first name",
+        "last_name": "Owner last name",
+        "contact_phone": "Contact phone",
+        "contact_email": "Contact email",
+        "name": "Trade name",
+        "industry": "Industry",
+        "street": "Street",
+        "number": "Number",
+        "city": "City",
+        "state": "State",
+        "zip_code": "ZIP code",
+        "business_name": "Legal name",
+        "tax_id": "Tax ID",
+        "account_manager": "Account manager",
+        "internal_notes": "Internal notes",
+        "billing": "Billing details",
+        "address": "Address"
+      },
+      "actions": {
+        "title": "Admin actions",
+        "whatsapp": "Contact via WhatsApp",
+        "whatsappMissing": "WhatsApp: no phone on file",
+        "email": "Send email",
+        "emailMissing": "Email: no address on file",
+        "edit": "Edit contact details",
+        "plan": "Manage plan and bonuses",
+        "history": "View commercial history",
+        "block": "Block club (hides it from members)",
+        "unblock": "Unblock club"
+      },
+      "history": {
+        "title": "Commercial history",
+        "created": "Club created: {date}",
+        "planChange": "{date}: changed from {from} to {to}",
+        "lastContact": "last contact {date}",
+        "empty": "No opportunities recorded.",
+        "messages": "See messages with the club"
+      }
+    },
+    "coupon": {
+      "requestFailed": "We could not complete the action. Please try again.",
+      "title": "Discount coupons",
+      "description": "Codes owners use when paying for Advance or Pro.",
+      "error": "Error loading coupons",
+      "empty": "No coupons yet.",
+      "fields": {
+        "code": "Code",
+        "percentOff": "% off",
+        "discountMonths": "Discount months",
+        "plans": "Plans",
+        "startsOn": "Valid from",
+        "endsOn": "Valid until"
+      },
+      "plans": {
+        "advance": "Advance",
+        "pro": "Pro"
+      },
+      "validity": "Validity",
+      "uses": "Clubs that used it",
+      "help": "The % comes off what the club would pay that month (on top of the 50% promo) for the given months. 100% = free for those months. One use per club.",
+      "createButton": "Create coupon",
+      "created": "Coupon created",
+      "deleted": "Coupon deleted",
+      "deleteTitle": "Delete coupon",
+      "deleteConfirm": "Delete coupon {code}?"
     }
   },
   "Onboarding": {
@@ -2438,7 +2568,9 @@
         "advance": "Get the Advance plan",
         "pro": "Get the Pro plan"
       },
-      "notificationsNote": "Included notifications are granted once and do not renew monthly. Additional packs will be available soon."
+      "notificationsNote": "Included notifications are granted once and do not renew monthly. Additional packs will be available soon.",
+      "couponLabel": "Discount coupon (optional)",
+      "couponPlaceholder": "e.g. PUNTOS2027"
     },
     "step4": {
       "categoryName": "Category name",
@@ -3081,6 +3213,15 @@
       "invalidMessage": "Write a question of up to 500 characters.",
       "notConfigured": "Clubi is not available yet.",
       "planNotIncluded": "Clubi is included in the Pro plan."
+    },
+    "coupon": {
+      "invalid": "That coupon doesn't exist or isn't active.",
+      "wrongPlan": "That coupon doesn't apply to this plan.",
+      "alreadyUsed": "Your club already used this coupon.",
+      "invalidForm": "Check the coupon details.",
+      "duplicate": "A coupon with that code already exists.",
+      "saveFailed": "We couldn't save the coupon.",
+      "inUse": "A club already used this coupon, so it can't be deleted."
     }
   },
   "Actions": {
@@ -3118,7 +3259,8 @@
     "userRoleUpdated": "Role updated successfully.",
     "platformMessageSent": "Message sent.",
     "platformBroadcastSent": "Announcement sent: {sent} delivered, {failed} failed.",
-    "opportunityUpdated": "Follow-up saved."
+    "opportunityUpdated": "Follow-up saved.",
+    "ownerProfileUpdated": "Profile saved."
   },
   "Validation": {
     "addressRequired": "Pick an address.",

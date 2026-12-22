@@ -118,6 +118,36 @@ describe('GET /api/cron/subscription-prices', () => {
     });
   });
 
+  it('keeps the coupon discount while it lasts, also after the promo', async () => {
+    const { body } = await run([
+      // promo y cupón vivos: ni se mira
+      sub({ amount: 9999, coupon_ends_at: ACTIVE, coupon: { percent_off: 20 }, organization: { promo_ends_at: ACTIVE } }),
+      // promo vencida, cupón vivo: ya cobra lista -20%
+      sub({ amount: 19999, coupon_ends_at: ACTIVE, coupon: [{ percent_off: 20 }] }),
+    ]);
+    expect(body).toEqual({ updated: 0, failed: 0, skipped: 2 });
+  });
+
+  it('moves a promo-expired coupon sub to list price minus the coupon', async () => {
+    const { body } = await run([sub({ amount: 9999, coupon_ends_at: ACTIVE, coupon: { percent_off: 20 } })]);
+    expect(body.updated).toBe(1);
+    expect(mockDbUpdate).toHaveBeenCalledWith(expect.objectContaining({ amount: 19999 }));
+  });
+
+  it('drops an expired coupon back to the promo price', async () => {
+    const { body } = await run([
+      sub({ amount: 9999, coupon_ends_at: EXPIRED, coupon: { percent_off: 20 }, organization: { promo_ends_at: ACTIVE } }),
+    ]);
+    expect(body.updated).toBe(1);
+    expect(mockDbUpdate).toHaveBeenCalledWith(expect.objectContaining({ amount: 12499 }));
+  });
+
+  it('a 100% coupon never lowers the target (its free months were a delayed start)', async () => {
+    const { body } = await run([sub({ amount: 12499, coupon_ends_at: ACTIVE, coupon: { percent_off: 100 } })]);
+    expect(body.updated).toBe(1);
+    expect(mockDbUpdate).toHaveBeenCalledWith(expect.objectContaining({ amount: 24999 }));
+  });
+
   it('leaves the row untouched when MP rejects the update', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     mockMpUpdate.mockRejectedValue(new Error('MP down'));

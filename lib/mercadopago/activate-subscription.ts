@@ -3,6 +3,7 @@ import { getMercadoPagoClient } from '@/lib/mercadopago/client';
 import { PROMO_MONTHS } from '@/lib/plans/config';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { changeOrgPlan } from '@/lib/platform-alerts';
+import { addMonths, couponIdFromExternalRef } from '@/lib/mercadopago/coupon';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -14,9 +15,46 @@ type AdminClient = ReturnType<typeof createAdminClient>;
  */
 export async function activateSubscription(
   admin: AdminClient,
-  { organizationId, plan, preapprovalId }: { organizationId: number; plan: string; preapprovalId: string }
+  {
+    organizationId,
+    plan,
+    preapprovalId,
+    externalReference,
+    amount,
+  }: {
+    organizationId: number;
+    plan: string;
+    preapprovalId: string;
+    /** Del preapproval de MP: trae el cupón usado en el checkout. */
+    externalReference?: string;
+    /** Lo que MP va a cobrar: el onboarding guarda el precio sin cupón. */
+    amount?: number;
+  }
 ) {
   await changeOrgPlan(admin, organizationId, plan);
+
+  // Recién acá el cupón cuenta como usado y arrancan sus meses (.is null: una
+  // re-verificación no los reinicia).
+  const couponId = couponIdFromExternalRef(externalReference);
+  if (couponId) {
+    const { data: coupon } = await admin
+      .from('coupon')
+      .select('discount_months')
+      .eq('id', couponId)
+      .maybeSingle();
+    if (coupon) {
+      const couponEndsAt = addMonths(new Date(), coupon.discount_months);
+      await admin
+        .from('subscription')
+        .update({
+          coupon_id: couponId,
+          coupon_ends_at: couponEndsAt.toISOString(),
+          ...(amount ? { amount } : {}),
+        })
+        .eq('mp_preapproval_id', preapprovalId)
+        .is('coupon_id', null);
+    }
+  }
 
   // Primer pago de la org: arrancan los 12 meses al 50%. Un cambio de plan
   // posterior no lo toca (.is null), así la promo no se reinicia.

@@ -208,6 +208,7 @@ function derivePlanChangeFlags(selected: PlanType | null, currentPlan: PlanType 
 async function startCheckoutForSelected(
   selected: string | null,
   payerEmail: string,
+  couponCode: string,
   t: ReturnType<typeof useTranslations>
 ) {
   const trimmedPayerEmail = payerEmail.trim();
@@ -222,6 +223,7 @@ async function startCheckoutForSelected(
       planId: selected,
       backUrl: '/dashboard/settings/plan',
       payerEmail: trimmedPayerEmail,
+      couponCode: couponCode.trim() || undefined,
     }),
   });
 
@@ -246,6 +248,7 @@ async function startCheckoutForSelected(
 function buildPlanChangeHandlers({
   selected,
   payerEmail,
+  couponCode,
   isChangingPlan,
   isUpgrade,
   isCancelToTrial,
@@ -257,6 +260,7 @@ function buildPlanChangeHandlers({
 }: {
   selected: string | null;
   payerEmail: string;
+  couponCode: string;
   isChangingPlan: boolean;
   isUpgrade: boolean;
   isCancelToTrial: boolean;
@@ -273,7 +277,7 @@ function buildPlanChangeHandlers({
     if (isUpgrade) {
       dispatch({ type: 'SET_LOADING', payload: true });
       try {
-        await startCheckoutForSelected(selected, payerEmail, t);
+        await startCheckoutForSelected(selected, payerEmail, couponCode, t);
       } catch (err) {
         toast.error(err instanceof Error ? err.message : t('paymentError'));
         dispatch({ type: 'SET_LOADING', payload: false });
@@ -313,7 +317,7 @@ function buildPlanChangeHandlers({
   const handleConfirmSwitch = async () => {
     dispatch({ type: 'SET_LOADING', payload: true });
     try {
-      await startCheckoutForSelected(selected, payerEmail, t);
+      await startCheckoutForSelected(selected, payerEmail, couponCode, t);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('paymentError'));
       dispatch({ type: 'SET_LOADING', payload: false });
@@ -401,6 +405,7 @@ export function PlanSelectorInner() {
   const [planLimits, setPlanLimits] = useState<PlanLimitsByPlan | null>(null);
   // react-doctor-disable-next-line react-doctor/rerender-state-only-in-handlers
   const [payerEmail, setPayerEmail] = useState('');
+  const [couponCode, setCouponCode] = useState('');
   const verifiedRef = useRef(false);
 
   useEffect(() => {
@@ -466,6 +471,7 @@ export function PlanSelectorInner() {
   const { handleChangePlan, handleConfirmCancel, handleConfirmSwitch } = buildPlanChangeHandlers({
     selected,
     payerEmail,
+    couponCode,
     isChangingPlan,
     isUpgrade,
     isCancelToTrial,
@@ -514,6 +520,16 @@ export function PlanSelectorInner() {
               className="text-sm"
             />
             <p className="text-[11px] text-muted-foreground">{t('payerEmailHelp')}</p>
+            <Label htmlFor="coupon-code" className="text-xs">{t('couponLabel')}</Label>
+            <Input
+              id="coupon-code"
+              autoCapitalize="characters"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+              placeholder={t('couponPlaceholder')}
+              disabled={loading}
+              className="text-sm"
+            />
           </div>
         )}
 

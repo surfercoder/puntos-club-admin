@@ -3,6 +3,7 @@
 import crypto from 'crypto';
 import { type NextRequest, NextResponse } from 'next/server';
 import { PreApproval } from 'mercadopago/dist/clients/preApproval';
+import { Invoice } from 'mercadopago/dist/clients/invoice';
 import type { PreApprovalResponse } from 'mercadopago/dist/clients/preApproval/commonTypes';
 import { getMercadoPagoClient, PLAN_CONFIG, type PlanId } from '@/lib/mercadopago/client';
 import { activateSubscription } from '@/lib/mercadopago/activate-subscription';
@@ -91,8 +92,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ received: true });
     }
 
-    // Fetch the latest state from MP
     const mp = getMercadoPagoClient();
+
+    // En los cobros data.id es el del cobro (authorized payment), no el de la
+    // preapproval. Rechazado = "pago vencido" mientras MP reintenta, antes de pausar.
+    if (eventType === 'subscription_authorized_payment') {
+      const invoice = await new Invoice(mp).get({ id: preapprovalId });
+      const paymentStatus = invoice.payment?.status;
+      if (invoice.preapproval_id && (paymentStatus === 'rejected' || paymentStatus === 'approved')) {
+        await createAdminClient()
+          .from('subscription')
+          .update({ payment_failed_at: paymentStatus === 'rejected' ? new Date().toISOString() : null })
+          .eq('mp_preapproval_id', invoice.preapproval_id);
+      }
+      return NextResponse.json({ received: true });
+    }
+
+    // Fetch the latest state from MP
     const preApproval = new PreApproval(mp);
     const subscription = await preApproval.get({ id: preapprovalId }) as PreApprovalResponse & {
       preapproval_plan_id?: string;
@@ -144,6 +160,8 @@ export async function POST(request: NextRequest) {
           organizationId: existing.organization_id,
           plan: existing.plan,
           preapprovalId,
+          externalReference: externalRef,
+          amount: subscription.auto_recurring?.transaction_amount,
         });
       }
 
@@ -218,6 +236,8 @@ export async function POST(request: NextRequest) {
               organizationId: Number(appUser.organization_id),
               plan,
               preapprovalId,
+              externalReference: externalRef,
+              amount: subscription.auto_recurring?.transaction_amount,
             });
           }
         }

@@ -9,7 +9,13 @@ export type Opportunity = {
     features?: { feature: string; usage: number; limit: number }[];
     sales?: number;
     last_sale?: string;
+    last_operation?: string;
+    last_login?: string;
+    beneficiaries?: number;
+    current?: number;
+    previous?: number;
     ends_at?: string;
+    next_plan?: string | null;
   };
   status: OpportunityStatus;
   assigned_to: string | null;

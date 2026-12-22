@@ -5,7 +5,8 @@ import { PreApproval } from 'mercadopago/dist/clients/preApproval';
 import { getMercadoPagoClient, PLAN_CONFIG, type PlanId } from '@/lib/mercadopago/client';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { isPromoActive, planChargeAmount } from '@/lib/plans/config';
+import { couponAmount, isPromoActive, planChargeAmount } from '@/lib/plans/config';
+import { addMonths, findUsableCoupon, type Coupon } from '@/lib/mercadopago/coupon';
 import { errorText } from '@/lib/error-handler';
 
 /**
@@ -22,8 +23,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: await errorText('auth.notAuthenticated') }, { status: 401 });
     }
 
-    const body = await request.json() as { planId: string; backUrl?: string; payerEmail?: string };
-    const { planId, backUrl: customBackUrl, payerEmail: requestedPayerEmailRaw } = body;
+    const body = await request.json() as { planId: string; backUrl?: string; payerEmail?: string; couponCode?: string };
+    const { planId, backUrl: customBackUrl, payerEmail: requestedPayerEmailRaw, couponCode } = body;
 
     if (!planId || !['advance', 'pro'].includes(planId)) {
       return NextResponse.json({ error: await errorText('subscription.invalidPlan') }, { status: 400 });
@@ -71,7 +72,22 @@ export async function POST(request: NextRequest) {
     // 50% mientras dure la promo de la org; el cron sube el monto al vencer.
     const org = appUser?.organization as { promo_ends_at: string | null } | { promo_ends_at: string | null }[] | null | undefined;
     const promoEndsAt = Array.isArray(org) ? org[0]?.promo_ends_at : org?.promo_ends_at;
-    const amount = planChargeAmount(typedPlanId, isPromoActive(promoEndsAt));
+    const organizationId = appUser?.organization_id ? Number(appUser.organization_id) : null;
+
+    let coupon: Coupon | null = null;
+    if (typeof couponCode === 'string' && couponCode.trim()) {
+      const found = await findUsableCoupon(admin, couponCode, typedPlanId, organizationId);
+      if ('error' in found) {
+        return NextResponse.json({ error: await errorText(found.error) }, { status: 400 });
+      }
+      coupon = found.coupon;
+    }
+
+    const amount = couponAmount(planChargeAmount(typedPlanId, isPromoActive(promoEndsAt)), coupon?.percent_off);
+
+    // 100% = gratis por N meses: MP no acepta monto 0, así que el primer cobro se corre N meses.
+    const soon = new Date(Date.now() + 5 * 60 * 1000);
+    const startDate = coupon?.percent_off === 100 ? addMonths(soon, coupon.discount_months) : soon;
 
     const mp = getMercadoPagoClient();
     const preApproval = new PreApproval(mp);
@@ -93,13 +109,14 @@ export async function POST(request: NextRequest) {
       body: {
         reason: `Puntos Club — ${config.name}`,
         payer_email: payerEmail,
-        external_reference: `${user.id}|${typedPlanId}`, // webhook parses plan from here
+        // webhook parses plan (and coupon, see activateSubscription) from here
+        external_reference: [user.id, typedPlanId, ...(coupon ? [coupon.id] : [])].join('|'),
         back_url: backUrl,
         status: 'pending',
         auto_recurring: {
           frequency: 1,
           frequency_type: 'months',
-          start_date: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+          start_date: startDate.toISOString(),
           transaction_amount: amount,
           currency_id: config.currency,
         },
@@ -107,10 +124,10 @@ export async function POST(request: NextRequest) {
     });
 
     // Persist the subscription record so the webhook can find it later
-    if (appUser?.organization_id && subscription.id) {
+    if (organizationId && subscription.id) {
       await admin.from('subscription').upsert(
         {
-          organization_id: Number(appUser.organization_id),
+          organization_id: organizationId,
           mp_preapproval_id: subscription.id,
           mp_plan_id: typedPlanId,
           plan: typedPlanId,

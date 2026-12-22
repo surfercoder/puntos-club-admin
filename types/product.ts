@@ -1,4 +1,3 @@
-import type { Category } from './category';
 
 export type Product = {
   id: string;
@@ -13,6 +12,3 @@ export type Product = {
   image_urls?: string[] | null;
 };
 
-export type ProductWithRelations = Product & {
-  category?: Category;
-};

@@ -49,7 +49,10 @@ describe('changeOrgPlan', () => {
   ])('%s → %s manda "%s"', async (from, to, expected) => {
     const { admin, updates } = makeAdmin({ name: 'Club', plan: from });
     await changeOrgPlan(admin, 3, to);
-    expect(updates[0]).toEqual({ payload: { plan: to }, eqs: [['id', 3], ['plan', from]] });
+    expect(updates[0]).toEqual({
+      payload: { plan: to, previous_plan: from, plan_changed_at: expect.any(String) },
+      eqs: [['id', 3], ['plan', from]],
+    });
     expect(subject()).toBe(expected);
   });
 
@@ -63,7 +66,9 @@ describe('changeOrgPlan', () => {
   it('no avisa si otro request le ganó el UPDATE, pero igual escribe el plan', async () => {
     const { admin, updates } = makeAdmin({ name: 'Club', plan: 'trial' }, []);
     await changeOrgPlan(admin, 3, 'pro');
-    expect(updates[1]).toEqual({ payload: { plan: 'pro' }, eqs: [['id', 3]] });
+    // 3 UPDATE condicionales (reintenta releyendo) y recién ahí la escritura ciega.
+    expect(updates).toHaveLength(4);
+    expect(updates[3]).toEqual({ payload: { plan: 'pro' }, eqs: [['id', 3]] });
     expect(mockSend).not.toHaveBeenCalled();
   });
 

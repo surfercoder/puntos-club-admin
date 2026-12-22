@@ -44,7 +44,6 @@ import {
   deleteOrganization,
   getOrganizations,
   getOrganization,
-  getOrganizationProducts,
   getOrganizationSettings,
   getOrganizationAddress,
   updateOrganizationVisibility,
@@ -227,14 +226,6 @@ describe('getOrganization', () => {
   it('should return org by id', async () => {
     const result = await getOrganization('1');
     expect(result.data).toBeDefined();
-  });
-});
-
-describe('getOrganizationProducts', () => {
-  it('should return products for org', async () => {
-    mockSupabase.order.mockReturnValue({ data: [{ id: '1', name: 'Product' }], error: null });
-    const result = await getOrganizationProducts('1');
-    expect(result.data).toEqual([{ id: '1', name: 'Product' }]);
   });
 });
 

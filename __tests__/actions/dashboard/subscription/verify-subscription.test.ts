@@ -86,11 +86,22 @@ describe('verifySubscriptionAction', () => {
     expect(result.status).toBe('authorized');
     expect(result.plan).toBe('pro');
 
-    expect(mockActivate).toHaveBeenCalledWith(mockAdminSupabase, {
+    expect(mockActivate).toHaveBeenCalledWith(mockAdminSupabase, expect.objectContaining({
       organizationId: 5,
       plan: 'pro',
       preapprovalId: 'pa_123',
+    }));
+  });
+
+  it('passes the coupon reference and the MP amount to the activation', async () => {
+    mockGet.mockResolvedValueOnce({
+      status: 'authorized', external_reference: 'u1|pro|9', auto_recurring: { transaction_amount: 24960 },
     });
+    mockAdminSupabase.maybeSingle.mockReturnValueOnce({ data: { id: 10, organization_id: 5, plan: 'pro' } });
+    await verifySubscriptionAction('pa_123');
+    expect(mockActivate).toHaveBeenCalledWith(mockAdminSupabase, expect.objectContaining({
+      externalReference: 'u1|pro|9', amount: 24960,
+    }));
   });
 
   it('falls back to external_reference when no existing subscription', async () => {

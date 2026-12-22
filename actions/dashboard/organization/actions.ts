@@ -238,20 +238,6 @@ export async function setOrganizationHidden(id: string, hidden: boolean) {
   return { error: null };
 }
 
-export async function getOrganizationProducts(organizationId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('product')
-    .select(`
-      *,
-      category:category_id(id, name)
-    `)
-    .eq('organization_id', organizationId)
-    .order('required_points', { ascending: true });
-
-  return { data, error };
-}
-
 /** Campos del "Perfil del Club" que el owner puede editar desde el panel. */
 export type ClubProfileAddress = {
   street: string;
