@@ -66,6 +66,7 @@ export function DashboardShell({
   children,
   user,
   userId,
+  authUserId,
   userRole,
   tourCompleted,
   orgs,
@@ -75,6 +76,8 @@ export function DashboardShell({
   children: React.ReactNode;
   user: DashboardShellUser;
   userId: string;
+  /** auth.users.id de la sesión con la que el servidor armó este layout. */
+  authUserId: string;
   userRole: string | null;
   tourCompleted: boolean;
   orgs: DashboardShellOrg[];
@@ -163,6 +166,22 @@ export function DashboardShell({
     if (orgs.some((o) => String(o.id) === String(activeOrgId))) return;
     onChangeOrg(String(orgs[0].id));
   }, [activeOrgId, orgs, onChangeOrg, portalMode]);
+
+  // Next no vuelve a renderizar el layout al navegar: si en otra pestaña se
+  // entró con otra cuenta, el sidebar seguía mostrando la vieja mientras las
+  // páginas se armaban con la sesión nueva. Al volver a la pestaña, si la
+  // sesión ya no es la del layout, recargamos (sin sesión, el proxy manda al login).
+  React.useEffect(() => {
+    const checkSession = async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data, error } = await createClient().auth.getSession();
+      // Un refresh fallido (red caída) no es un cambio de cuenta: no recargar.
+      if (error) return;
+      if (data.session?.user.id !== authUserId) window.location.reload();
+    };
+    document.addEventListener("visibilitychange", checkSession);
+    return () => document.removeEventListener("visibilitychange", checkSession);
+  }, [authUserId]);
 
   const onLogout = async () => {
     const supabase = createClient();

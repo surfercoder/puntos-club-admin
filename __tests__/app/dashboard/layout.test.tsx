@@ -69,7 +69,11 @@ describe('DashboardLayout', () => {
 
   it('redirects when no user', async () => {
     mockGetUser.mockResolvedValueOnce({ data: { user: null } });
-    await DashboardLayout({ children: <div>Test</div> });
+    // El redirect real corta con un throw (NEXT_REDIRECT).
+    (redirect as unknown as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('NEXT_REDIRECT');
+    });
+    await expect(DashboardLayout({ children: <div>Test</div> })).rejects.toThrow('NEXT_REDIRECT');
     expect(redirect).toHaveBeenCalledWith('/auth/login');
   });
 

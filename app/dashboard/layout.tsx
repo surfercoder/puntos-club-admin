@@ -112,6 +112,7 @@ export default async function DashboardLayout({
       <DashboardShell
         user={shellUser(currentUser)}
         userId={currentUser.id}
+        authUserId={user.id}
         userRole={currentUser.role?.name ?? null}
         tourCompleted={currentUser.tour_completed ?? false}
         orgs={orgs}
@@ -131,6 +132,7 @@ export default async function DashboardLayout({
     <DashboardShell
       user={shellUser(currentUser)}
       userId={currentUser?.id ?? ''}
+      authUserId={user.id}
       userRole={currentUser?.role?.name ?? null}
       tourCompleted={currentUser?.tour_completed ?? false}
       orgs={currentUser?.organization ? singleOrgFallback(currentUser.organization) : []}

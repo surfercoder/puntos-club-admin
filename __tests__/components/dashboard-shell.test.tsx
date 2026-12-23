@@ -64,6 +64,7 @@ describe('DashboardShell', () => {
   const defaultProps = {
     user: { name: 'John Doe', email: 'john@test.com' },
     userId: 'user-1',
+    authUserId: 'auth-1',
     userRole: 'owner' as const,
     tourCompleted: true,
     orgs: [{ id: 'org-1', name: 'Test Org' }],
@@ -524,5 +525,51 @@ describe('DashboardShell', () => {
     );
 
     expect(screen.getByText('product')).toBeInTheDocument();
+  });
+
+  it('recarga al volver a la pestaña si la sesión cambió de cuenta, y no si es la misma', async () => {
+    const { createClient } = require('@/lib/supabase/client');
+    const getSession = jest.fn();
+    (createClient as jest.Mock).mockReturnValue({ auth: { getSession } });
+    // jsdom no deja pisar location.reload: cuando se llama, avisa por console.error
+    // que la navegación no está implementada. Ese aviso es nuestro contador.
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const reloads = () =>
+      consoleError.mock.calls.filter(c => String(c[0]?.message ?? c[0]).includes('navigation')).length;
+
+    render(
+      <DashboardShell {...defaultProps}>
+        <div>Content</div>
+      </DashboardShell>
+    );
+    const volver = async (sub: string | null) => {
+      getSession.mockResolvedValue({ data: { session: sub ? { user: { id: sub } } : null } });
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    };
+
+    // Al irse de la pestaña no se consulta nada.
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    await volver('otra-cuenta');
+    expect(getSession).not.toHaveBeenCalled();
+    delete (document as { visibilityState?: string }).visibilityState;
+
+    await volver('auth-1');
+    expect(getSession).toHaveBeenCalledTimes(1);
+    expect(reloads()).toBe(0);
+    await volver('otra-cuenta');
+    expect(reloads()).toBe(1);
+    await volver(null);
+    expect(reloads()).toBe(2);
+
+    // Si getSession falla (refresh con error), no se recarga.
+    getSession.mockResolvedValue({ data: { session: null }, error: new Error('network') });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(reloads()).toBe(2);
+
+    consoleError.mockRestore();
   });
 });
