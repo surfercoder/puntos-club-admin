@@ -27,14 +27,14 @@ export async function POST(request: NextRequest) {
       .eq('auth_user_id', user.id)
       .single();
 
-    if (!appUser?.organization_id) {
+    const role = Array.isArray(appUser?.role) ? appUser?.role[0] : appUser?.role;
+    // El superadmin (role admin) no tiene org: igual que en send/route.ts.
+    if (role?.name !== 'admin' && !appUser?.organization_id) {
       return NextResponse.json(
         { success: false, error: await errorText('auth.noOrganization') },
         { status: 403 }
       );
     }
-
-    const role = Array.isArray(appUser.role) ? appUser.role[0] : appUser.role;
     if (!role || !['owner', 'collaborator', 'admin'].includes(role.name)) {
       return NextResponse.json(
         { success: false, error: await errorText('auth.onlyOwnersAdmins') },

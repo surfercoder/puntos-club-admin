@@ -61,6 +61,18 @@ describe('Notification Moderate API Route', () => {
     expect(response.status).toBe(403);
   });
 
+  it('lets the superadmin (admin without organization) moderate', async () => {
+    mockSingle.mockResolvedValueOnce({ data: { id: 18, organization_id: null, role: { name: 'admin' } }, error: null });
+
+    const request = {
+      json: () => Promise.resolve({ title: 'Test', body: 'Body' }),
+      headers: { get: () => null },
+    } as any;
+    const response = await POST(request);
+    expect(response.status).toBe(200);
+    expect(mockModerate).toHaveBeenCalledWith('Test', 'Body');
+  });
+
   it('returns 403 when user is not owner or admin', async () => {
     mockSingle.mockResolvedValueOnce({ data: { id: 1, organization_id: 1, role: { name: 'cashier' } }, error: null });
 
