@@ -6,6 +6,29 @@ import { notifyNewClub } from '@/lib/notify-new-club';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { errorText, translateError } from '@/lib/error-handler';
 import { PLAN_PRICES } from '@/lib/plans/config';
+import { PreApproval } from 'mercadopago/dist/clients/preApproval';
+import { getMercadoPagoClient } from '@/lib/mercadopago/client';
+import { activateSubscription } from '@/lib/mercadopago/activate-subscription';
+
+/**
+ * El plan pago no se le cree al navegador: el preapproval tiene que ser de este
+ * usuario y de este plan (external_reference = "userId|plan[|cupón]"). null si
+ * no lo es o MP no responde; el webhook lo engancha después por el userId.
+ */
+async function ownPreapproval(id: string, userId: string, plan: 'advance' | 'pro') {
+  try {
+    const sub = await new PreApproval(getMercadoPagoClient()).get({ id }) as {
+      status?: string;
+      external_reference?: string;
+      auto_recurring?: { transaction_amount?: number };
+    };
+    const [refUser, refPlan] = (sub.external_reference ?? '').split('|');
+    return refUser === userId && refPlan === plan ? { ...sub, id, plan } : null;
+  } catch (err) {
+    console.error('[onboarding] preapproval check failed:', err);
+    return null;
+  }
+}
 
 // ─── Input types ─────────────────────────────────────────────────────────────
 
@@ -197,7 +220,14 @@ export async function completeOnboarding(input: {
       }
     }
 
-    const plan = input.plan ?? 'trial';
+    // Advance/Pro solo con el pago autorizado en MP; si no, arranca en trial y
+    // el webhook sube el plan cuando MP autorice (también corta "enterprise" o
+    // cualquier otro valor tocado a mano en el localStorage).
+    const paidPlan = input.plan === 'advance' || input.plan === 'pro' ? input.plan : null;
+    const preapproval = paidPlan && input.mpPreapprovalId
+      ? await ownPreapproval(input.mpPreapprovalId, user.id, paidPlan)
+      : null;
+    const plan = preapproval?.status === 'authorized' ? preapproval.plan : 'trial';
 
     // ── 1. Create organization ────────────────────────────────────────────────
     const { data: orgData, error: orgError } = await adminClient
@@ -369,20 +399,34 @@ export async function completeOnboarding(input: {
     }
 
     // ── 8. Create subscription record for paid plans ─────────────────────────
-    if (input.mpPreapprovalId && (plan === 'advance' || plan === 'pro')) {
+    if (preapproval && preapproval.status !== 'cancelled') {
+      const status = preapproval.status === 'authorized' ? 'authorized' : 'pending';
       await adminClient.from('subscription').upsert(
         {
           organization_id: organizationId,
-          mp_preapproval_id: input.mpPreapprovalId,
-          mp_plan_id: plan, // Subscription uses "without plan" flow; plan is our internal id
-          plan,
-          status: 'pending',
+          mp_preapproval_id: preapproval.id,
+          mp_plan_id: preapproval.plan, // Subscription uses "without plan" flow; plan is our internal id
+          plan: preapproval.plan,
+          status,
           payer_email: user.email /* c8 ignore next */ ?? '',
-          amount: PLAN_PRICES[plan] /* c8 ignore next */ ?? 0,
+          amount: PLAN_PRICES[preapproval.plan] /* c8 ignore next */ ?? 0,
           currency: 'ARS',
         },
         { onConflict: 'mp_preapproval_id' }
       );
+      // Ya autorizado: el webhook no vuelve a activarlo, así que cupón y promo
+      // se anotan acá (el plan ya está puesto: changeOrgPlan no hace nada).
+      if (status === 'authorized') {
+        after(() =>
+          activateSubscription(adminClient, {
+            organizationId,
+            plan: preapproval.plan,
+            preapprovalId: preapproval.id,
+            externalReference: preapproval.external_reference,
+            amount: preapproval.auto_recurring?.transaction_amount,
+          })
+        );
+      }
     }
 
     // ── 9. Create catalog (optional) ──────────────────────────────────────────

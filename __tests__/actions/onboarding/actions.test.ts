@@ -2,6 +2,15 @@ jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 jest.mock('next/server', () => ({ after: (fn: () => void) => fn() }));
 const mockNotifyNewClub = jest.fn();
 jest.mock('@/lib/notify-new-club', () => ({ notifyNewClub: (...a: unknown[]) => mockNotifyNewClub(...a) }));
+const mockPreapprovalGet = jest.fn();
+jest.mock('mercadopago/dist/clients/preApproval', () => ({
+  PreApproval: jest.fn().mockImplementation(() => ({ get: (...a: unknown[]) => mockPreapprovalGet(...a) })),
+}));
+jest.mock('@/lib/mercadopago/client', () => ({ getMercadoPagoClient: jest.fn(() => ({})) }));
+const mockActivate = jest.fn();
+jest.mock('@/lib/mercadopago/activate-subscription', () => ({
+  activateSubscription: (...a: unknown[]) => mockActivate(...a),
+}));
 jest.mock('next/navigation', () => ({ redirect: jest.fn() }));
 jest.mock('next/headers', () => ({
   cookies: jest.fn(() => ({ get: jest.fn(() => ({ value: '123' })), set: jest.fn() })),
@@ -54,6 +63,9 @@ beforeEach(() => {
     error: null,
   });
   mockSupabase.auth.admin.createUser.mockReturnValue({ data: { user: { id: 'cashier-auth-1' } }, error: null });
+  mockPreapprovalGet.mockResolvedValue({
+    status: 'authorized', external_reference: 'auth-1|advance', auto_recurring: { transaction_amount: 100 },
+  });
 });
 
 const step2Data = {
@@ -141,6 +153,74 @@ describe('completeOnboarding', () => {
       organization_id: 1, sender_id: null, from_platform: true,
       body: expect.stringContaining('Bienvenidos a Puntos Club'),
     }));
+  });
+
+  describe('paid plan is verified against Mercado Pago', () => {
+    const orgInsert = () => mockSupabase.insert.mock.calls[0][0] as { plan: string };
+    const subscriptionUpsert = () =>
+      mockSupabase.upsert.mock.calls.find(([row]) => (row as { mp_preapproval_id?: string }).mp_preapproval_id)?.[0];
+
+    it('grants the plan when the preapproval is authorized and belongs to the owner', async () => {
+      const result = await completeOnboarding({ step2: step2Data, plan: 'advance', mpPreapprovalId: 'mp-1' });
+      expect(result.success).toBe(true);
+      expect(orgInsert().plan).toBe('advance');
+      expect(subscriptionUpsert()).toEqual(expect.objectContaining({ plan: 'advance', status: 'authorized' }));
+      expect(mockActivate).toHaveBeenCalledWith(mockSupabase, expect.objectContaining({
+        organizationId: 1, plan: 'advance', preapprovalId: 'mp-1', externalReference: 'auth-1|advance', amount: 100,
+      }));
+    });
+
+    it("stays on trial with someone else's preapproval", async () => {
+      mockPreapprovalGet.mockResolvedValue({ status: 'authorized', external_reference: 'other-user|advance' });
+      await completeOnboarding({ step2: step2Data, plan: 'advance', mpPreapprovalId: 'mp-1' });
+      expect(orgInsert().plan).toBe('trial');
+      expect(subscriptionUpsert()).toBeUndefined();
+      expect(mockActivate).not.toHaveBeenCalled();
+    });
+
+    it('stays on trial when the preapproval has no external_reference', async () => {
+      mockPreapprovalGet.mockResolvedValue({ status: 'authorized' });
+      await completeOnboarding({ step2: step2Data, plan: 'advance', mpPreapprovalId: 'mp-1' });
+      expect(orgInsert().plan).toBe('trial');
+    });
+
+    it('stays on trial when the preapproval is for another plan', async () => {
+      await completeOnboarding({ step2: step2Data, plan: 'pro', mpPreapprovalId: 'mp-1' });
+      expect(orgInsert().plan).toBe('trial');
+      expect(subscriptionUpsert()).toBeUndefined();
+    });
+
+    it('stays on trial with a pending subscription until the webhook authorizes it', async () => {
+      mockPreapprovalGet.mockResolvedValue({ status: 'pending', external_reference: 'auth-1|advance' });
+      await completeOnboarding({ step2: step2Data, plan: 'advance', mpPreapprovalId: 'mp-1' });
+      expect(orgInsert().plan).toBe('trial');
+      expect(subscriptionUpsert()).toEqual(expect.objectContaining({ status: 'pending' }));
+      expect(mockActivate).not.toHaveBeenCalled();
+    });
+
+    it('does not record a cancelled preapproval', async () => {
+      mockPreapprovalGet.mockResolvedValue({ status: 'cancelled', external_reference: 'auth-1|advance' });
+      await completeOnboarding({ step2: step2Data, plan: 'advance', mpPreapprovalId: 'mp-1' });
+      expect(orgInsert().plan).toBe('trial');
+      expect(subscriptionUpsert()).toBeUndefined();
+    });
+
+    it('stays on trial when Mercado Pago fails', async () => {
+      jest.spyOn(console, 'error').mockImplementationOnce(() => {});
+      mockPreapprovalGet.mockRejectedValue(new Error('MP down'));
+      const result = await completeOnboarding({ step2: step2Data, plan: 'advance', mpPreapprovalId: 'mp-1' });
+      expect(result.success).toBe(true);
+      expect(orgInsert().plan).toBe('trial');
+    });
+
+    it('stays on trial without a preapproval or with a made-up plan', async () => {
+      await completeOnboarding({ step2: step2Data, plan: 'pro' });
+      expect(orgInsert().plan).toBe('trial');
+      mockSupabase.insert.mockClear();
+      await completeOnboarding({ step2: step2Data, plan: 'enterprise', mpPreapprovalId: 'mp-1' });
+      expect(orgInsert().plan).toBe('trial');
+      expect(mockPreapprovalGet).not.toHaveBeenCalled();
+    });
   });
 
   it('should return error on org creation failure', async () => {
