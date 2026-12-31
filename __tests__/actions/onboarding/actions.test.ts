@@ -205,12 +205,12 @@ describe('completeOnboarding', () => {
       expect(subscriptionUpsert()).toBeUndefined();
     });
 
-    it('stays on trial when Mercado Pago fails', async () => {
+    it('stops before creating anything when Mercado Pago fails, so the owner can retry', async () => {
       jest.spyOn(console, 'error').mockImplementationOnce(() => {});
       mockPreapprovalGet.mockRejectedValue(new Error('MP down'));
       const result = await completeOnboarding({ step2: step2Data, plan: 'advance', mpPreapprovalId: 'mp-1' });
-      expect(result.success).toBe(true);
-      expect(orgInsert().plan).toBe('trial');
+      expect(result).toEqual({ success: false, error: expect.any(String) });
+      expect(mockSupabase.insert).not.toHaveBeenCalled();
     });
 
     it('stays on trial without a preapproval or with a made-up plan', async () => {

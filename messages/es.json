@@ -3147,6 +3147,7 @@
       "cashierEmailTaken": "Ya existe una cuenta con ese email. Usá otro para el cajero.",
       "branchCreateFailed": "No pudimos crear la sucursal. Intentá nuevamente.",
       "emailSendFailed": "No pudimos enviar el email de verificación. Intentá nuevamente.",
+      "paymentCheckFailed": "No pudimos confirmar tu pago con Mercado Pago. Intentá nuevamente en unos segundos.",
       "orgCreateFailed": "No pudimos crear la organización. Intentá nuevamente.",
       "ownerRoleFailed": "No pudimos asignarte el rol de propietario. Intentá nuevamente.",
       "profileUpdateFailed": "No pudimos actualizar tu perfil. Intentá nuevamente.",

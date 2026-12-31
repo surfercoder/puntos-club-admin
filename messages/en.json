@@ -3147,6 +3147,7 @@
       "cashierEmailTaken": "An account with that email already exists. Use a different one for the cashier.",
       "branchCreateFailed": "We couldn't create the branch. Please try again.",
       "emailSendFailed": "We couldn't send the verification email. Please try again.",
+      "paymentCheckFailed": "We couldn't confirm your payment with Mercado Pago. Please try again in a few seconds.",
       "orgCreateFailed": "We couldn't create the organization. Please try again.",
       "ownerRoleFailed": "We couldn't assign you the owner role. Please try again.",
       "profileUpdateFailed": "We couldn't update your profile. Please try again.",

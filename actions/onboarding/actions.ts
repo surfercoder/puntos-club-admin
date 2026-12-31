@@ -13,21 +13,17 @@ import { activateSubscription } from '@/lib/mercadopago/activate-subscription';
 /**
  * El plan pago no se le cree al navegador: el preapproval tiene que ser de este
  * usuario y de este plan (external_reference = "userId|plan[|cupón]"). null si
- * no lo es o MP no responde; el webhook lo engancha después por el userId.
+ * no lo es. Si MP no responde tira: el alta frena y el dueño reintenta, porque
+ * sin verificar no hay quién recupere un pago que ya se autorizó.
  */
 async function ownPreapproval(id: string, userId: string, plan: 'advance' | 'pro') {
-  try {
-    const sub = await new PreApproval(getMercadoPagoClient()).get({ id }) as {
-      status?: string;
-      external_reference?: string;
-      auto_recurring?: { transaction_amount?: number };
-    };
-    const [refUser, refPlan] = (sub.external_reference ?? '').split('|');
-    return refUser === userId && refPlan === plan ? { ...sub, id, plan } : null;
-  } catch (err) {
-    console.error('[onboarding] preapproval check failed:', err);
-    return null;
-  }
+  const sub = await new PreApproval(getMercadoPagoClient()).get({ id }) as {
+    status?: string;
+    external_reference?: string;
+    auto_recurring?: { transaction_amount?: number };
+  };
+  const [refUser, refPlan] = (sub.external_reference ?? '').split('|');
+  return refUser === userId && refPlan === plan ? { ...sub, id, plan } : null;
 }
 
 // ─── Input types ─────────────────────────────────────────────────────────────
@@ -224,9 +220,15 @@ export async function completeOnboarding(input: {
     // el webhook sube el plan cuando MP autorice (también corta "enterprise" o
     // cualquier otro valor tocado a mano en el localStorage).
     const paidPlan = input.plan === 'advance' || input.plan === 'pro' ? input.plan : null;
-    const preapproval = paidPlan && input.mpPreapprovalId
-      ? await ownPreapproval(input.mpPreapprovalId, user.id, paidPlan)
-      : null;
+    let preapproval: Awaited<ReturnType<typeof ownPreapproval>> = null;
+    if (paidPlan && input.mpPreapprovalId) {
+      try {
+        preapproval = await ownPreapproval(input.mpPreapprovalId, user.id, paidPlan);
+      } catch (err) {
+        console.error('[onboarding] preapproval check failed:', err);
+        return { success: false, error: await errorText('onboarding.paymentCheckFailed') };
+      }
+    }
     const plan = preapproval?.status === 'authorized' ? preapproval.plan : 'trial';
 
     // ── 1. Create organization ────────────────────────────────────────────────
