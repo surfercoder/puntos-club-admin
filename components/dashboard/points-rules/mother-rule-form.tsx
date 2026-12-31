@@ -114,7 +114,9 @@ export function MotherRuleForm({
         config,
         is_default: true,
         branch_id: allBranches ? undefined : Number(branchId),
-        ...(nextActive === undefined ? {} : { is_active: nextActive }),
+        // Guardar reactiva: antes una regla desactivada no tenía forma de volver
+        // y el club quedaba sin poder publicarse (INSIEME, 28/12/2026).
+        is_active: nextActive ?? true,
       });
 
       if (!result.success) {

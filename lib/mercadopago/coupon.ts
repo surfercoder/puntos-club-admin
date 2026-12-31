@@ -2,7 +2,7 @@ import type { createAdminClient } from '@/lib/supabase/admin';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
-export type Coupon = { id: number; code: string; percent_off: number; discount_months: number };
+export type Coupon = { id: number; code: string; percent_off: number; ends_on: string };
 
 /** Fecha de hoy en Argentina (YYYY-MM-DD): las ventanas del cupón son días locales. */
 function todayAR(now: Date): string {
@@ -22,7 +22,7 @@ export async function findUsableCoupon(
 ): Promise<{ coupon: Coupon } | { error: 'coupon.invalid' | 'coupon.wrongPlan' | 'coupon.alreadyUsed' }> {
   const { data: row } = await admin
     .from('coupon')
-    .select('id, code, percent_off, discount_months, plans, starts_on, ends_on')
+    .select('id, code, percent_off, plans, starts_on, ends_on')
     .eq('code', rawCode.trim().toUpperCase())
     .maybeSingle();
 
@@ -40,17 +40,12 @@ export async function findUsableCoupon(
     if (count) return { error: 'coupon.alreadyUsed' };
   }
 
-  return { coupon: { id: row.id, code: row.code, percent_off: row.percent_off, discount_months: row.discount_months } };
+  return { coupon: { id: row.id, code: row.code, percent_off: row.percent_off, ends_on: row.ends_on } };
 }
 
-/** Suma meses de calendario; 31/01 + 1 = 28/02 (setMonth solo pasaría al 03/03). */
-export function addMonths(date: Date, months: number): Date {
-  const d = new Date(date);
-  const day = d.getDate();
-  d.setDate(1);
-  d.setMonth(d.getMonth() + months);
-  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
-  return d;
+/** El descuento corre hasta "Válido hasta" inclusive: corta a las 00:00 AR del día siguiente. */
+export function couponEndsAt(endsOn: string): Date {
+  return new Date(Date.parse(`${endsOn}T00:00:00-03:00`) + 864e5);
 }
 
 /** external_reference = "userId|plan" o "userId|plan|couponId". */

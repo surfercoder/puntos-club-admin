@@ -10,7 +10,7 @@ import { activateSubscription } from '@/lib/mercadopago/activate-subscription';
 
 function makeAdmin(
   others: { id: number; mp_preapproval_id: string }[] | null,
-  coupon: { discount_months: number } | null = null
+  coupon: { ends_on: string } | null = null
 ) {
   const updates: { table: string; payload: unknown; id: unknown; is?: [string, unknown] }[] = [];
   const admin = {
@@ -92,7 +92,7 @@ describe('activateSubscription', () => {
 
   describe('coupons', () => {
     it('stamps the coupon, its end date and the MP amount on the authorized preapproval', async () => {
-      const { admin, updates } = makeAdmin([], { discount_months: 3 });
+      const { admin, updates } = makeAdmin([], { ends_on: '2027-03-31' });
 
       await activateSubscription(admin, {
         organizationId: 3, plan: 'advance', preapprovalId: 'pa', externalReference: 'u1|advance|9', amount: 9999,
@@ -101,16 +101,14 @@ describe('activateSubscription', () => {
       const stamp = updates.find((u) => u.table === 'subscription');
       expect(stamp).toEqual({
         table: 'subscription',
-        payload: { coupon_id: 9, coupon_ends_at: expect.any(String), amount: 9999 },
+        payload: { coupon_id: 9, coupon_ends_at: '2027-04-01T03:00:00.000Z', amount: 9999 },
         id: 'pa',
         is: ['coupon_id', null],
       });
-      const months = (new Date((stamp!.payload as { coupon_ends_at: string }).coupon_ends_at).getTime() - Date.now()) / (30 * 864e5);
-      expect(months).toBeGreaterThan(2.8);
     });
 
     it('keeps the stored amount when MP sent none', async () => {
-      const { admin, updates } = makeAdmin([], { discount_months: 1 });
+      const { admin, updates } = makeAdmin([], { ends_on: '2027-03-31' });
       await activateSubscription(admin, { organizationId: 3, plan: 'advance', preapprovalId: 'pa', externalReference: 'u1|advance|9' });
       expect(updates.find((u) => u.table === 'subscription')?.payload).not.toHaveProperty('amount');
     });

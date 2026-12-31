@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useReducer } from 'react';
+import React, { useEffect, useReducer, useState } from 'react';
+import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import {
   Building2,
@@ -13,11 +14,15 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ClubiSidebar } from '@/components/onboarding/clubi-sidebar';
+import { isPaidPlan } from '@/lib/plans/config';
 import { cn } from '@/lib/utils';
+import type { OnboardingStep2Data } from '@/actions/onboarding/actions';
+import type { PlanType } from '@/types/plan';
 
 import { Step1Personal } from './steps/step-1-personal';
 import { Step2Company } from './steps/step-2-company';
-import { Step3Plan } from './steps/step-3-plan';
+import { PaymentFields, Step3Plan } from './steps/step-3-plan';
+import { startCheckout } from './start-checkout';
 import { Step4Products } from './steps/step-4-products';
 import { Step5Consent } from './steps/step-5-consent';
 import { Step5QR } from './steps/step-5-qr';
@@ -38,6 +43,7 @@ interface OnboardingWizardProps {
 
 interface StepDef {
   number: number;
+  key: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   description: string;
@@ -112,15 +118,26 @@ export function OnboardingWizard({
 }: OnboardingWizardProps) {
   const { push } = useRouter();
   const t = useTranslations('Onboarding.wizard');
+  const tPlan = useTranslations('Onboarding.step3');
 
-  const steps = [
-    { number: 1, label: t('steps.personalInfo'), icon: User, description: t('stepDescriptions.personalInfo') },
-    { number: 2, label: t('steps.business'), icon: Building2, description: t('stepDescriptions.business') },
-    { number: 3, label: t('steps.plan'), icon: CreditCard, description: t('stepDescriptions.plan') },
-    { number: 4, label: t('steps.catalog'), icon: Package, description: t('stepDescriptions.catalog') },
-    { number: 5, label: t('steps.terms'), icon: FileText, description: t('stepDescriptions.terms') },
-    { number: 6, label: t('steps.qr'), icon: QrCode, description: t('stepDescriptions.qr') },
-  ];
+  // El plan va primero, pero el pago de los planes pagos sale recién al terminar
+  // Negocio: Mercado Pago necesita la cuenta ya creada (el webhook usa el user.id).
+  const steps: StepDef[] = (
+    [
+      ['plan', CreditCard],
+      ['personalInfo', User],
+      ['business', Building2],
+      ['catalog', Package],
+      ['terms', FileText],
+      ['qr', QrCode],
+    ] as const
+  ).map(([key, icon], idx) => ({
+    number: idx + 1,
+    key,
+    icon,
+    label: t(`steps.${key}`),
+    description: t(`stepDescriptions.${key}`),
+  }));
 
   // `?step=abc` reaches here as NaN, which would slip past the clamp and land on
   // the last step (the switch fallback), so non-finite input restarts at step 1.
@@ -143,6 +160,30 @@ export function OnboardingWizard({
     step2Data, step4Data, selectedPlan, mpPreapprovalId,
     organizationName, consentGiven,
   } = state;
+
+  const [payerEmail, setPayerEmail] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState('');
+  const [checkingOut, setCheckingOut] = useState(false);
+  const isPaid = isPaidPlan(selectedPlan as PlanType);
+  // Por defecto, el email de la cuenta; el pagador puede ser otro (tesorería).
+  const effectivePayerEmail = payerEmail ?? step1Data?.email ?? '';
+
+  const handleCompanyNext = async (data: OnboardingStep2Data) => {
+    if (!isPaid) {
+      dispatch({ type: 'COMPLETE_STEP2', data });
+      return;
+    }
+    setCheckingOut(true);
+    const result = await startCheckout(selectedPlan, effectivePayerEmail, couponCode, tPlan)
+      .catch(() => ({ error: tPlan('paymentInitError') }));
+    if ('error' in result) {
+      setCheckingOut(false);
+      toast.error(result.error);
+      return;
+    }
+    dispatch({ type: 'COMPLETE_STEP2', data, advance: false });
+    window.location.href = result.initPoint;
+  };
 
   // Sync currentStep & maxReachedStep to URL and localStorage as a side effect
   useEffect(() => {
@@ -174,7 +215,8 @@ export function OnboardingWizard({
   const canNavigateToStep = (step: number) => {
     if (step === 1) return true;
     if (step === 2) return step1Completed || maxReachedStep >= 2;
-    if (step >= 3 && step <= 5) return (step2Data !== null || initialOrganizationId !== null) && maxReachedStep >= step;
+    if (step === 3) return step1Completed || maxReachedStep >= 3;
+    if (step === 4 || step === 5) return (step2Data !== null || initialOrganizationId !== null) && maxReachedStep >= step;
     // step 6 additionally needs consent
     return (step2Data !== null || initialOrganizationId !== null) && consentGiven && maxReachedStep >= 6;
   };
@@ -183,28 +225,41 @@ export function OnboardingWizard({
     switch (currentStep) {
       case 1:
         return (
+          <Step3Plan
+            onNext={(plan) => dispatch({ type: 'COMPLETE_PLAN', plan })}
+            initialPlan={selectedPlan}
+          />
+        );
+      case 2:
+        return (
           <Step1Personal
             onNext={(data) => dispatch({ type: 'COMPLETE_STEP1', data })}
             completedData={step1Completed ? step1Data : null}
           />
         );
-      case 2:
-        return (
-          <Step2Company
-            onNext={(data) => dispatch({ type: 'COMPLETE_STEP2', data })}
-            onBack={() => goToStep(1)}
-            initialData={step2Data}
-            ownerEmail={step1Data?.email}
-          />
-        );
       case 3:
         return (
-          <Step3Plan
-            onNext={(plan) => dispatch({ type: 'COMPLETE_STEP3', plan })}
+          <Step2Company
+            onNext={handleCompanyNext}
             onBack={() => goToStep(2)}
-            initialPlan={selectedPlan}
-            userEmail={step1Data?.email ?? ''}
-          />
+            initialData={step2Data}
+            ownerEmail={step1Data?.email}
+            submitting={checkingOut}
+            submitLabel={
+              checkingOut ? tPlan('redirectingToMP')
+                : isPaid ? tPlan('continueWith', { plan: tPlan(`${selectedPlan}Plan`) })
+                : undefined
+            }
+          >
+            {isPaid && (
+              <PaymentFields
+                payerEmail={effectivePayerEmail}
+                couponCode={couponCode}
+                onPayerEmailChange={setPayerEmail}
+                onCouponCodeChange={setCouponCode}
+              />
+            )}
+          </Step2Company>
         );
       case 4:
         return (
@@ -246,12 +301,12 @@ export function OnboardingWizard({
 
   // Plan y Términos ocupan todo el ancho: la grilla de planes no entra al lado de Clubi
   // (y ya lo trae asomado sobre Pro).
-  const showClubi = currentStep !== 3 && currentStep !== 5;
+  const showClubi = currentStep !== 1 && currentStep !== 5;
 
   return (
-    <div className={`mx-auto px-4 py-8 sm:px-6 ${currentStep === 3 ? 'max-w-6xl' : showClubi ? 'max-w-5xl' : 'max-w-3xl'}`}>
+    <div className={`mx-auto px-4 py-8 sm:px-6 ${currentStep === 1 ? 'max-w-6xl' : showClubi ? 'max-w-5xl' : 'max-w-3xl'}`}>
       <div className="mb-8">
-        <StepNav steps={steps} currentStep={currentStep} canNavigateToStep={canNavigateToStep} onGoToStep={goToStep} />
+        <StepNav steps={steps} currentStep={currentStep} canNavigateToStep={checkingOut ? () => false : canNavigateToStep} onGoToStep={goToStep} />
       </div>
 
       <div className={showClubi ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]' : ''}>
@@ -282,7 +337,7 @@ export function OnboardingWizard({
         <div className="p-6">{stepContent()}</div>
       </div>
 
-      {showClubi && <ClubiSidebar step={currentStep} />}
+      {showClubi && currentStepInfo && <ClubiSidebar step={currentStepInfo.key} />}
       </div>
 
       <div className="mt-4 flex justify-center">

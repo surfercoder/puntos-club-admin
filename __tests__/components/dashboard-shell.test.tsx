@@ -492,6 +492,7 @@ describe('DashboardShell', () => {
 
   it('does not reconcile when the stored org is already valid', () => {
     (window.localStorage.getItem as jest.Mock).mockReturnValue('org-1');
+    document.cookie = 'active_org_id=org-1';
 
     render(
       <DashboardShell {...defaultProps}>
@@ -501,6 +502,37 @@ describe('DashboardShell', () => {
 
     expect(window.localStorage.setItem).not.toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
+    document.cookie = 'active_org_id=; max-age=0';
+  });
+
+  it('leaves a cookie naming another org alone: it is the one the server rendered', () => {
+    (window.localStorage.getItem as jest.Mock).mockReturnValue('org-1');
+    document.cookie = 'active_org_id=org-2';
+
+    render(
+      <DashboardShell {...defaultProps}>
+        <div>Content</div>
+      </DashboardShell>
+    );
+
+    expect(document.cookie.split('; ')).toContain('active_org_id=org-2');
+    document.cookie = 'active_org_id=; max-age=0';
+  });
+
+  it('rewrites the expired cookie when localStorage still holds a valid org', () => {
+    (window.localStorage.getItem as jest.Mock).mockReturnValue('org-1');
+
+    render(
+      <DashboardShell {...defaultProps}>
+        <div>Content</div>
+      </DashboardShell>
+    );
+
+    // localStorage no vence pero la cookie sí: sin la cookie la venta calculaba 0 puntos.
+    expect(window.localStorage.setItem).not.toHaveBeenCalled();
+    expect(document.cookie.split('; ')).toContain('active_org_id=org-1');
+    expect(global.fetch).not.toHaveBeenCalled();
+    document.cookie = 'active_org_id=; max-age=0';
   });
 
   it('does not reconcile when there are no orgs to select', () => {

@@ -1,8 +1,7 @@
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 jest.mock('next/navigation', () => ({ redirect: jest.fn() }));
-jest.mock('next/headers', () => ({
-  cookies: jest.fn(() => ({ get: jest.fn(() => ({ value: '123' })), set: jest.fn() })),
-}));
+const mockMutationOrgId = jest.fn(async (): Promise<number | null> => 123);
+jest.mock('@/lib/auth/get-mutation-org-id', () => ({ getMutationOrgId: () => mockMutationOrgId() }));
 
 const mockSupabase = {
   from: jest.fn(() => mockSupabase),
@@ -115,21 +114,18 @@ describe('purchaseFormAction', () => {
     await expect(purchaseFormAction(EMPTY_ACTION_STATE, fd)).rejects.toThrow('Unexpected');
   });
 
-  it('should set orgIdNumber to null when active_org_id cookie is missing', async () => {
-    const { cookies } = require('next/headers');
-    (cookies as jest.Mock).mockResolvedValueOnce({ get: jest.fn(() => undefined), set: jest.fn() });
+  it('scopes the points engine to the resolved org, not a raw cookie', async () => {
     const fd = createFormData({ beneficiary_id: 'ben-1', cashier_id: 'cash-1', total_amount: '100.50' });
     await purchaseFormAction(EMPTY_ACTION_STATE, fd);
-    expect(mockSupabase.rpc).toHaveBeenCalledWith('calculate_points_for_amount', expect.objectContaining({ p_organization_id: null }));
-    expect(redirect).toHaveBeenCalled();
+    expect(mockSupabase.rpc).toHaveBeenCalledWith('calculate_points_for_amount', expect.objectContaining({ p_organization_id: 123 }));
   });
 
-  it('should set orgIdNumber to null when active_org_id cookie is non-numeric', async () => {
-    const { cookies } = require('next/headers');
-    (cookies as jest.Mock).mockResolvedValueOnce({ get: jest.fn(() => ({ value: 'abc' })), set: jest.fn() });
+  it('passes null org when none can be resolved', async () => {
+    mockMutationOrgId.mockResolvedValueOnce(null);
     const fd = createFormData({ beneficiary_id: 'ben-1', cashier_id: 'cash-1', total_amount: '100.50' });
     await purchaseFormAction(EMPTY_ACTION_STATE, fd);
     expect(mockSupabase.rpc).toHaveBeenCalledWith('calculate_points_for_amount', expect.objectContaining({ p_organization_id: null }));
+    expect(mockNotify).not.toHaveBeenCalled();
   });
 
   it('should parse branch_id when provided', async () => {

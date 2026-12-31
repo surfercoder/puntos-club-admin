@@ -47,18 +47,6 @@ export function CouponForm() {
         <Label htmlFor="percent_off">{t('fields.percentOff')}</Label>
         <Input id="percent_off" name="percent_off" type="number" min={1} max={100} required />
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="discount_months">{t('fields.discountMonths')}</Label>
-        <Input id="discount_months" name="discount_months" type="number" min={1} max={36} required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="starts_on">{t('fields.startsOn')}</Label>
-        <Input id="starts_on" name="starts_on" type="date" required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="ends_on">{t('fields.endsOn')}</Label>
-        <Input id="ends_on" name="ends_on" type="date" required />
-      </div>
       <fieldset className="space-y-1.5">
         <legend className="text-sm font-medium">{t('fields.plans')}</legend>
         <div className="flex gap-4 pt-2 text-sm">
@@ -69,6 +57,14 @@ export function CouponForm() {
           ))}
         </div>
       </fieldset>
+      <div className="space-y-1.5">
+        <Label htmlFor="starts_on">{t('fields.startsOn')}</Label>
+        <Input id="starts_on" name="starts_on" type="date" required />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="ends_on">{t('fields.endsOn')}</Label>
+        <Input id="ends_on" name="ends_on" type="date" required />
+      </div>
       <p className="text-xs text-muted-foreground sm:col-span-2">{t('help')}</p>
       <Button type="submit" disabled={saving} className="sm:justify-self-end">
         {t('createButton')}

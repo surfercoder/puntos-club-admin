@@ -27,7 +27,7 @@ jest.mock('@/lib/supabase/server', () => ({
 
 jest.mock('@/lib/registration-token', () => ({
   verifyRegistrationToken: jest.fn((token: string) => {
-    if (token === 'valid') return { email: 'test@test.com', password: 'pass123', firstName: 'Test', lastName: 'User', redirectTo: '/owner/onboarding?step=2' };
+    if (token === 'valid') return { email: 'test@test.com', password: 'pass123', firstName: 'Test', lastName: 'User', redirectTo: '/owner/onboarding?step=3' };
     return null;
   }),
 }));

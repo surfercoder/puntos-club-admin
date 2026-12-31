@@ -6,7 +6,7 @@ import { getMercadoPagoClient, PLAN_CONFIG, type PlanId } from '@/lib/mercadopag
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { couponAmount, isPromoActive, planChargeAmount } from '@/lib/plans/config';
-import { addMonths, findUsableCoupon, type Coupon } from '@/lib/mercadopago/coupon';
+import { couponEndsAt, findUsableCoupon, type Coupon } from '@/lib/mercadopago/coupon';
 import { errorText } from '@/lib/error-handler';
 
 /**
@@ -85,9 +85,10 @@ export async function POST(request: NextRequest) {
 
     const amount = couponAmount(planChargeAmount(typedPlanId, isPromoActive(promoEndsAt)), coupon?.percent_off);
 
-    // 100% = gratis por N meses: MP no acepta monto 0, así que el primer cobro se corre N meses.
+    // 100% = gratis hasta "Válido hasta": MP no acepta monto 0, así que el primer cobro se corre a esa fecha.
     const soon = new Date(Date.now() + 5 * 60 * 1000);
-    const startDate = coupon?.percent_off === 100 ? addMonths(soon, coupon.discount_months) : soon;
+    const freeUntil = coupon?.percent_off === 100 ? couponEndsAt(coupon.ends_on) : soon;
+    const startDate = freeUntil > soon ? freeUntil : soon;
 
     const mp = getMercadoPagoClient();
     const preApproval = new PreApproval(mp);

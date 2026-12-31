@@ -2306,10 +2306,6 @@
           "branch": {
             "done": "Branch created",
             "pending": "Branch pending"
-          },
-          "cashier": {
-            "done": "Cashier created",
-            "pending": "Cashier pending"
           }
         }
       },
@@ -2397,7 +2393,6 @@
       "fields": {
         "code": "Code",
         "percentOff": "% off",
-        "discountMonths": "Discount months",
         "plans": "Plans",
         "startsOn": "Valid from",
         "endsOn": "Valid until"
@@ -2408,7 +2403,7 @@
       },
       "validity": "Validity",
       "uses": "Clubs that used it",
-      "help": "The % comes off what the club would pay that month (on top of the 50% promo) for the given months. 100% = free for those months. One use per club.",
+      "help": "The % comes off what the club would pay that month (on top of the 50% promo) through the “Valid until” date. 100% = free until then. One use per club.",
       "createButton": "Create coupon",
       "created": "Coupon created",
       "deleted": "Coupon deleted",
@@ -2625,16 +2620,16 @@
       "safeTitle": "Your data is safe",
       "safeBody": "At Puntos Club we protect your information with bank-grade technology.",
       "messages": {
-        "step1": "I'll walk you through every step so your points club is set up right. Let's start with your details.",
-        "step2": "Tell us about your business so we can help you build experiences your customers love.",
-        "step3": "Pick the plan that fits your organization's size and goals. You can always change it later.",
-        "step4": "Rewards are the heart of your loyalty program. Offer products and experiences people truly want.",
-        "step6": "Your business is ready! Share your QR so customers follow you and earn points on every purchase."
+        "personalInfo": "I'll walk you through every step so your points club is set up right. Let's start with your details.",
+        "business": "Tell us about your business so we can help you build experiences your customers love.",
+        "plan": "Pick the plan that fits your organization's size and goals. You can always change it later.",
+        "catalog": "Rewards are the heart of your loyalty program. Offer products and experiences people truly want.",
+        "qr": "Your business is ready! Share your QR so customers follow you and earn points on every purchase."
       },
       "tips": {
-        "step2": "Use your real logo and details. Your club looks more professional and earns trust from day one.",
-        "step3": "Just starting out? The Trial plan lets you try everything free for 3 months.",
-        "step4": "You can edit or add new rewards any time from the panel."
+        "business": "Use your real logo and details. Your club looks more professional and earns trust from day one.",
+        "plan": "Just starting out? The Trial plan lets you try everything free for 3 months.",
+        "catalog": "You can edit or add new rewards any time from the panel."
       }
     }
   },

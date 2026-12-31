@@ -170,7 +170,7 @@ function Step1FormView() {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       password,
-      redirectTo: '/owner/onboarding?step=2',
+      redirectTo: '/owner/onboarding?step=3',
     });
 
     dispatch({ type: 'SET_LOADING', value: false });

@@ -11,7 +11,6 @@ const CouponSchema = z
   .object({
     code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,30}$/),
     percent_off: z.coerce.number().int().min(1).max(100),
-    discount_months: z.coerce.number().int().min(1).max(36),
     plans: z.array(z.enum(['advance', 'pro'])).min(1),
     starts_on: z.iso.date(),
     ends_on: z.iso.date(),

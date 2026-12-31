@@ -106,7 +106,7 @@ describe('Step1Personal registration form', () => {
       firstName: 'Ana',
       lastName: 'Gómez',
       password: VALID_PASSWORD,
-      redirectTo: '/owner/onboarding?step=2',
+      redirectTo: '/owner/onboarding?step=3',
     });
     expect(localStorage.getItem(LS_FIRST_NAME)).toBe('Ana');
     expect(localStorage.getItem(LS_LAST_NAME)).toBe('Gómez');

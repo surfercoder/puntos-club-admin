@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl";
 
 import { Clubi } from "@/components/dashboard/home/clubi";
 
-/** Pasos que muestran un consejo de Clubi además del mensaje principal. */
-const STEPS_WITH_TIP = new Set([2, 3, 4]);
+/** Pasos (por clave) que muestran un consejo de Clubi además del mensaje principal. */
+const STEPS_WITH_TIP = new Set(["business", "plan", "catalog"]);
 
-export function ClubiSidebar({ step }: { step: number }) {
+export function ClubiSidebar({ step }: { step: string }) {
   const t = useTranslations("Onboarding.clubi");
 
   return (
@@ -20,7 +20,7 @@ export function ClubiSidebar({ step }: { step: number }) {
       <div className="rounded-xl bg-brand-pink/5 p-5">
         <p className="text-base font-semibold text-brand-pink">{t("greeting")}</p>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          {t(`messages.step${step}`)}
+          {t(`messages.${step}`)}
         </p>
       </div>
 
@@ -31,7 +31,7 @@ export function ClubiSidebar({ step }: { step: number }) {
             {t("tipTitle")}
           </p>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            {t(`tips.step${step}`)}
+            {t(`tips.${step}`)}
           </p>
         </div>
       )}

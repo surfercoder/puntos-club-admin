@@ -1,6 +1,5 @@
 'use server';
 
-import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
@@ -9,6 +8,7 @@ import { PurchaseSchema } from '@/schemas/purchase.schema';
 import { createClient } from '@/lib/supabase/server';
 import { notifyPointsCredited } from '@/lib/notify-purchase';
 import { requireUser } from '@/lib/auth/require-user';
+import { getMutationOrgId } from '@/lib/auth/get-mutation-org-id';
 
 export async function purchaseFormAction(_prevState: ActionState, formData: FormData) {
   const user = await requireUser();
@@ -19,13 +19,9 @@ export async function purchaseFormAction(_prevState: ActionState, formData: Form
     return await fromErrorToActionState(parsed.error);
   }
 
-  // Get active org from cookies — never trust client-submitted org_id
-  const cookieStore = await cookies();
-  const activeOrgId = cookieStore.get('active_org_id')?.value;
-  const parsedOrgId = activeOrgId ? parseInt(activeOrgId, 10) : NaN;
-  const orgIdNumber = Number.isFinite(parsedOrgId) ? parsedOrgId : null;
-
-  const supabase = await createClient();
+  // Nunca el org_id del cliente. Con la cookie vencida caía en null: el motor
+  // devolvía 0 puntos y la compra se guardaba sin org; acá cae en la org del usuario.
+  const [orgIdNumber, supabase] = await Promise.all([getMutationOrgId(), createClient()]);
   const isUpdate = !!formDataObject.id;
 
   const { mode, total_amount, points_earned, ...rest } = parsed.data;

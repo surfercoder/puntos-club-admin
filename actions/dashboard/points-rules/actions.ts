@@ -317,6 +317,8 @@ export async function updatePointsRule(id: number, input: Partial<PointsRuleInpu
       .from("points_rule")
       .update(updateData)
       .eq("id", id)
+      // Sin esto, un id de otra org (cookie cambiada a mitad de pantalla) se mudaba a la activa.
+      .eq("organization_id", activeOrgIdNumber)
       .select()
       .single();
 

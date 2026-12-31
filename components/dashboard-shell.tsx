@@ -163,7 +163,17 @@ export function DashboardShell({
   // cookie/localStorage scope to a real org instead of a phantom one.
   React.useEffect(() => {
     if (portalMode === "admin" || !orgs[0]) return;
-    if (orgs.some((o) => String(o.id) === String(activeOrgId))) return;
+    if (orgs.some((o) => String(o.id) === String(activeOrgId))) {
+      // localStorage no vence pero la cookie sí (30 días): sin esto la org seguía
+      // elegida en pantalla mientras server actions y formularios leían "sin org"
+      // y, por ejemplo, la venta calculaba 0 puntos.
+      // Solo si no hay cookie: si nombra otra org, es la que el server usó para renderizar.
+      // Mismos atributos que /api/active-org; sincrónico para no re-disparar orgChanged.
+      if (!document.cookie.split("; ").some((c) => c.startsWith("active_org_id="))) {
+        document.cookie = `active_org_id=${activeOrgId}; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax`;
+      }
+      return;
+    }
     onChangeOrg(String(orgs[0].id));
   }, [activeOrgId, orgs, onChangeOrg, portalMode]);
 

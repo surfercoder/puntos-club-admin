@@ -10,7 +10,7 @@ import { POST } from '@/app/api/mercadopago/create-subscription/route';
 
 const mockFindCoupon = jest.fn();
 jest.mock('@/lib/mercadopago/coupon', () => ({
-  addMonths: jest.requireActual('@/lib/mercadopago/coupon').addMonths,
+  couponEndsAt: jest.requireActual('@/lib/mercadopago/coupon').couponEndsAt,
   findUsableCoupon: (...args: unknown[]) => mockFindCoupon(...args),
 }));
 
@@ -425,7 +425,7 @@ describe('MercadoPago Create Subscription Route', () => {
     });
 
     it('discounts the charge and tags the external_reference with the coupon id', async () => {
-      mockFindCoupon.mockResolvedValueOnce({ coupon: { id: 9, code: 'P27', percent_off: 20, discount_months: 3 } });
+      mockFindCoupon.mockResolvedValueOnce({ coupon: { id: 9, code: 'P27', percent_off: 20, ends_on: '2099-03-31' } });
       await POST(withCoupon('p27'));
       expect(mockFindCoupon).toHaveBeenCalledWith(expect.anything(), 'p27', 'advance', 42);
       const body = mockCreate.mock.calls[0][0].body;
@@ -433,13 +433,19 @@ describe('MercadoPago Create Subscription Route', () => {
       expect(body.external_reference).toBe('u1|advance|9');
     });
 
-    it('100% keeps the price and pushes the first charge N months out', async () => {
-      mockFindCoupon.mockResolvedValueOnce({ coupon: { id: 9, code: 'FREE', percent_off: 100, discount_months: 3 } });
+    it('100% keeps the price and pushes the first charge past the coupon end date', async () => {
+      mockFindCoupon.mockResolvedValueOnce({ coupon: { id: 9, code: 'FREE', percent_off: 100, ends_on: '2099-03-31' } });
       await POST(withCoupon('FREE'));
       const { auto_recurring } = mockCreate.mock.calls[0][0].body;
       expect(auto_recurring.transaction_amount).toBe(12499);
-      const months = (new Date(auto_recurring.start_date).getTime() - Date.now()) / (30 * 24 * 3600 * 1000);
-      expect(months).toBeGreaterThan(2.8);
+      expect(new Date(auto_recurring.start_date)).toEqual(new Date('2099-04-01T03:00:00Z'));
+    });
+
+    it('100% on its last day still starts in the future, never in the past', async () => {
+      mockFindCoupon.mockResolvedValueOnce({ coupon: { id: 9, code: 'FREE', percent_off: 100, ends_on: '2000-01-01' } });
+      await POST(withCoupon('FREE'));
+      const { auto_recurring } = mockCreate.mock.calls[0][0].body;
+      expect(new Date(auto_recurring.start_date).getTime()).toBeGreaterThan(Date.now());
     });
   });
 });

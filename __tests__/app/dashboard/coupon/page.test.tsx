@@ -17,7 +17,7 @@ jest.mock('@/components/dashboard/coupon/coupon-form', () => ({
 }));
 
 const ROW = {
-  id: 1, code: 'PUNTOS2027', percent_off: 20, discount_months: 3, plans: ['advance', 'pro'],
+  id: 1, code: 'PUNTOS2027', percent_off: 20, plans: ['advance', 'pro'],
   starts_on: '2026-12-01', ends_on: '2026-12-31', subscription: [{ count: 4 }],
 };
 

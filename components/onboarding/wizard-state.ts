@@ -1,6 +1,8 @@
 // State, persistence and reducer for the onboarding wizard. Kept out of the
 // component file so the wizard stays a component-only module.
 import type { OnboardingStep2Data, OnboardingStep4Data } from '@/actions/onboarding/actions';
+import { isPaidPlan } from '@/lib/plans/config';
+import type { PlanType } from '@/types/plan';
 import {
   LS_MAX_STEP,
   LS_STEP2,
@@ -135,8 +137,9 @@ interface WizardState {
 type WizardAction =
   | { type: 'GO_TO_STEP'; step: number }
   | { type: 'COMPLETE_STEP1'; data?: Step1CompletedData }
-  | { type: 'COMPLETE_STEP2'; data: OnboardingStep2Data }
-  | { type: 'COMPLETE_STEP3'; plan: string }
+  | { type: 'COMPLETE_PLAN'; plan: string }
+  // advance: false = se guarda pero no se avanza (se sale a Mercado Pago, que vuelve al paso 4).
+  | { type: 'COMPLETE_STEP2'; data: OnboardingStep2Data; advance?: boolean }
   | { type: 'COMPLETE_STEP4'; data: OnboardingStep4Data | null }
   | { type: 'COMPLETE_CONSENT' }
   | { type: 'SET_STEP4_DATA'; data: OnboardingStep4Data };
@@ -148,12 +151,24 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       return { ...state, currentStep: action.step, maxReachedStep };
     }
 
+    case 'COMPLETE_PLAN': {
+      localStorage.setItem(LS_PLAN, action.plan);
+      // Pasar a un plan pago con Negocio ya hecho: hay que volver a enviar Negocio,
+      // que es donde sale el checkout; si no, se llegaba al QR sin pagar.
+      const needsCheckout = action.plan !== state.selectedPlan && isPaidPlan(action.plan as PlanType);
+      const maxReachedStep = needsCheckout
+        ? Math.min(Math.max(state.maxReachedStep, 2), 3)
+        : Math.max(state.maxReachedStep, 2);
+      localStorage.setItem(LS_MAX_STEP, String(maxReachedStep));
+      return { ...state, selectedPlan: action.plan, currentStep: 2, maxReachedStep };
+    }
+
     case 'COMPLETE_STEP1': {
       const next: WizardState = {
         ...state,
         step1Completed: true,
-        currentStep: 2,
-        maxReachedStep: Math.max(state.maxReachedStep, 2),
+        currentStep: 3,
+        maxReachedStep: Math.max(state.maxReachedStep, 3),
       };
       if (action.data) {
         next.step1Data = action.data;
@@ -168,22 +183,15 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     case 'COMPLETE_STEP2': {
       lsSet(LS_STEP2, action.data);
       localStorage.setItem('onboarding_org_name', action.data.org.name);
-      const maxReachedStep = Math.max(state.maxReachedStep, 3);
+      const maxReachedStep = Math.max(state.maxReachedStep, 4);
       localStorage.setItem(LS_MAX_STEP, String(maxReachedStep));
       return {
         ...state,
         step2Data: action.data,
         organizationName: action.data.org.name,
-        currentStep: 3,
+        currentStep: action.advance === false ? state.currentStep : 4,
         maxReachedStep,
       };
-    }
-
-    case 'COMPLETE_STEP3': {
-      localStorage.setItem(LS_PLAN, action.plan);
-      const maxReachedStep = Math.max(state.maxReachedStep, 4);
-      localStorage.setItem(LS_MAX_STEP, String(maxReachedStep));
-      return { ...state, selectedPlan: action.plan, currentStep: 4, maxReachedStep };
     }
 
     case 'COMPLETE_STEP4': {

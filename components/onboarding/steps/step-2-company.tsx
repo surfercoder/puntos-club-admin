@@ -279,13 +279,18 @@ function CashierSection({ state, dispatch, t, tCommon }: CashierSectionProps) {
 // ── Main Component ───────────────────────────────────────────────────────────
 
 interface Step2Props {
-  onNext: (data: OnboardingStep2Data) => void;
+  onNext: (data: OnboardingStep2Data) => void | Promise<void>;
   onBack: () => void;
   initialData?: OnboardingStep2Data | null;
   ownerEmail?: string;
+  /** Campos de pago (plan pago): van justo antes de los botones. */
+  children?: React.ReactNode;
+  /** Mientras se arma el pago de Mercado Pago. */
+  submitting?: boolean;
+  submitLabel?: React.ReactNode;
 }
 
-export function Step2Company({ onNext, onBack, initialData, ownerEmail }: Step2Props) {
+export function Step2Company({ onNext, onBack, initialData, ownerEmail, children, submitting = false, submitLabel }: Step2Props) {
   const t = useTranslations('Onboarding.step2');
   const tCommon = useTranslations('Common');
   const tIndustries = useTranslations('Dashboard.clubProfile.industries');
@@ -369,7 +374,7 @@ export function Step2Company({ onNext, onBack, initialData, ownerEmail }: Step2P
     }
     dispatch({ type: 'SET_ERRORS', errors: {} });
 
-    onNext({
+    await onNext({
       org: {
         name: state.orgName.trim(),
         business_name: state.businessName.trim() || undefined,
@@ -408,7 +413,7 @@ export function Step2Company({ onNext, onBack, initialData, ownerEmail }: Step2P
   return (
     <form onSubmit={handleSubmit}>
       {/* Bloquea campos y Volver mientras se chequea el email: si no, onNext sale con datos viejos. */}
-      <fieldset disabled={checkingEmail} className="min-w-0 space-y-6">
+      <fieldset disabled={checkingEmail || submitting} className="min-w-0 space-y-6">
       <div className="space-y-2">
         <Label htmlFor="orgName">
           {t('businessName')} <span className="text-destructive">*</span>
@@ -542,12 +547,15 @@ export function Step2Company({ onNext, onBack, initialData, ownerEmail }: Step2P
 
       <CashierSection state={state} dispatch={dispatch} t={t} tCommon={tCommon} />
 
+      {children}
+
       <div className="flex gap-3 pt-2">
         <Button type="button" variant="outline" onClick={onBack} className="flex-1">
           {tCommon('back')}
         </Button>
         <Button type="submit" className="flex-1" disabled={nameStatus === 'taken'}>
-          {tCommon('continue')}
+          {submitting && <Loader2 className="mr-2 size-4 animate-spin" />}
+          {submitLabel ?? tCommon('continue')}
         </Button>
       </div>
       </fieldset>

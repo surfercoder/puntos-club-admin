@@ -22,16 +22,17 @@ jest.mock('@/actions/dashboard/usage/actions', () => ({
 }));
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { toast } from 'sonner';
 
-import { Step3Plan } from '@/components/onboarding/steps/step-3-plan';
+import { PaymentFields, Step3Plan } from '@/components/onboarding/steps/step-3-plan';
+import { startCheckout } from '@/components/onboarding/start-checkout';
 
 const renderStep = (props: Partial<React.ComponentProps<typeof Step3Plan>> = {}) => {
   const onNext = jest.fn();
-  const onBack = jest.fn();
-  render(<Step3Plan onBack={onBack} onNext={onNext} {...props} />);
-  return { onNext, onBack };
+  render(<Step3Plan onNext={onNext} {...props} />);
+  return { onNext };
 };
+
+const t = (key: string) => key;
 
 const selectPlan = (plan: 'trial' | 'advance' | 'pro') =>
   fireEvent.click(screen.getByRole('button', { name: `cta.${plan}` }));
@@ -42,19 +43,9 @@ const okSubscription = (body: Record<string, unknown>) =>
   (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: async () => body });
 
 describe('Step3Plan', () => {
-  // The checkout hand-off assigns window.location.href, which jsdom cannot perform
-  // and reports as "Not implemented: navigation". The assignment still runs; only
-  // the navigation is absent, so the redirect is asserted through its side effects.
-  let consoleError: jest.SpyInstance;
-
   beforeEach(() => {
     localStorage.clear();
     (global.fetch as jest.Mock).mockReset();
-    consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    consoleError.mockRestore();
   });
 
   it('renders the three plans of the curated design with their prices', () => {
@@ -100,152 +91,102 @@ describe('Step3Plan', () => {
     expect(continueButton()).toHaveTextContent('trialPlan');
   });
 
-  it('advances immediately for the free plan without contacting MercadoPago', () => {
+  it('only picks the plan: even a paid one advances without contacting MercadoPago', () => {
     const { onNext } = renderStep();
 
+    selectPlan('pro');
     fireEvent.click(continueButton());
 
-    expect(onNext).toHaveBeenCalledWith('trial');
+    expect(onNext).toHaveBeenCalledWith('pro');
     expect(global.fetch).not.toHaveBeenCalled();
-  });
-
-  it('goes back to the previous step', () => {
-    const { onBack } = renderStep();
-    fireEvent.click(screen.getByRole('button', { name: 'back' }));
-    expect(onBack).toHaveBeenCalled();
-  });
-
-  it('asks for the payer email only on a paid plan', () => {
-    renderStep();
     expect(screen.queryByLabelText('payerEmailLabel')).not.toBeInTheDocument();
-
-    selectPlan('advance');
-    expect(screen.getByLabelText('payerEmailLabel')).toBeInTheDocument();
-    expect(screen.getByText('securePayment')).toBeInTheDocument();
+    // Es el primer paso: no hay a dónde volver.
+    expect(screen.queryByRole('button', { name: 'back' })).not.toBeInTheDocument();
   });
 
-  it('prefills the payer email with the address collected in step 1', () => {
-    renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });
+  it('renders boolean features as a tick or a dash', async () => {
+    const { container } = render(<Step3Plan onNext={jest.fn()} />);
+    // trial tiene campaigns=0 (guion) y pro campaigns=1 (tilde)
+    await waitFor(() => expect(screen.getAllByText('-').length).toBeGreaterThan(0));
+    expect(container.querySelectorAll('svg').length).toBeGreaterThan(0);
+  });
+});
+
+describe('PaymentFields', () => {
+  it('reports edits, uppercasing the coupon', () => {
+    const onPayerEmailChange = jest.fn();
+    const onCouponCodeChange = jest.fn();
+    render(
+      <PaymentFields
+        payerEmail="ana@example.com"
+        couponCode=""
+        onPayerEmailChange={onPayerEmailChange}
+        onCouponCodeChange={onCouponCodeChange}
+      />,
+    );
+
     expect(screen.getByLabelText('payerEmailLabel')).toHaveValue('ana@example.com');
+    expect(screen.getByText('securePayment')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('payerEmailLabel'), { target: { value: 'pagos@example.com' } });
+    fireEvent.change(screen.getByLabelText('couponLabel'), { target: { value: 'puntos2027' } });
+
+    expect(onPayerEmailChange).toHaveBeenCalledWith('pagos@example.com');
+    expect(onCouponCodeChange).toHaveBeenCalledWith('PUNTOS2027');
+  });
+});
+
+describe('startCheckout', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    (global.fetch as jest.Mock).mockReset();
   });
 
-  it('rejects a malformed payer email before calling the API', () => {
-    renderStep({ initialPlan: 'pro' });
-
-    fireEvent.change(screen.getByLabelText('payerEmailLabel'), { target: { value: 'no-arroba' } });
-    fireEvent.click(continueButton());
-
-    expect(toast.error).toHaveBeenCalledWith('payerEmailInvalid');
+  it('rejects a malformed payer email before calling the API', async () => {
+    await expect(startCheckout('pro', 'no-arroba', '', t)).resolves.toEqual({ error: 'payerEmailInvalid' });
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it('redirects to MercadoPago and stores the plan and preapproval id', async () => {
+  it('creates the subscription and stores the plan and preapproval id', async () => {
     okSubscription({ initPoint: 'https://mp/checkout', preapprovalId: 'pre-1' });
-    renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });
 
-    fireEvent.click(continueButton());
+    await expect(startCheckout('pro', '  ana@example.com  ', ' PUNTOS2027 ', t))
+      .resolves.toEqual({ initPoint: 'https://mp/checkout' });
 
-    await waitFor(() => expect(localStorage.getItem('onboarding_plan')).toBe('pro'));
     expect(global.fetch).toHaveBeenCalledWith('/api/mercadopago/create-subscription', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ planId: 'pro', payerEmail: 'ana@example.com' }),
+      body: JSON.stringify({ planId: 'pro', payerEmail: 'ana@example.com', couponCode: 'PUNTOS2027' }),
     });
+    expect(localStorage.getItem('onboarding_plan')).toBe('pro');
     expect(localStorage.getItem('mp_preapproval_id')).toBe('pre-1');
   });
 
-  it('redirects even when MercadoPago returns no preapproval id', async () => {
+  it('omits an empty coupon and copes with no preapproval id', async () => {
     okSubscription({ initPoint: 'https://mp/checkout' });
-    renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });
 
-    fireEvent.click(continueButton());
+    await startCheckout('advance', 'ana@example.com', '  ', t);
 
-    await waitFor(() => expect(localStorage.getItem('onboarding_plan')).toBe('pro'));
+    expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body).couponCode).toBeUndefined();
     expect(localStorage.getItem('mp_preapproval_id')).toBeNull();
-  });
-
-  it('trims the payer email before sending it', async () => {
-    okSubscription({ initPoint: 'https://mp/checkout' });
-    renderStep({ initialPlan: 'pro' });
-
-    fireEvent.change(screen.getByLabelText('payerEmailLabel'), {
-      target: { value: '  ana@example.com  ' },
-    });
-    fireEvent.click(continueButton());
-
-    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
-    expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body).payerEmail).toBe('ana@example.com');
-  });
-
-  it('sends the coupon code uppercased', async () => {
-    okSubscription({ initPoint: 'https://mp/checkout' });
-    renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });
-
-    fireEvent.change(screen.getByLabelText('couponLabel'), { target: { value: ' puntos2027 ' } });
-    fireEvent.click(continueButton());
-
-    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
-    expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body).couponCode).toBe('PUNTOS2027');
   });
 
   it('surfaces the API error message on a failed response', async () => {
     (global.fetch as jest.Mock).mockResolvedValue({ ok: false, json: async () => ({ error: 'Plan agotado' }) });
-    renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });
-
-    fireEvent.click(continueButton());
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Plan agotado'));
+    await expect(startCheckout('pro', 'ana@example.com', '', t)).resolves.toEqual({ error: 'Plan agotado' });
   });
 
   it('falls back to a generic message when the failed response is unreadable', async () => {
-    (global.fetch as jest.Mock).mockResolvedValue({
-      ok: false,
-      json: async () => { throw new Error('not json'); },
-    });
-    renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });
-
-    fireEvent.click(continueButton());
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('paymentInitError'));
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: false, json: async () => { throw new Error('not json'); } });
+    await expect(startCheckout('pro', 'ana@example.com', '', t)).resolves.toEqual({ error: 'paymentInitError' });
   });
 
   it('reports a success response that carries no checkout url', async () => {
     okSubscription({ error: 'Sin checkout' });
-    renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });
-
-    fireEvent.click(continueButton());
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Sin checkout'));
+    await expect(startCheckout('pro', 'ana@example.com', '', t)).resolves.toEqual({ error: 'Sin checkout' });
   });
 
-  it('falls back to a generic message when there is neither url nor error', async () => {
+  it('falls back to a generic message when a success response has neither url nor error', async () => {
     okSubscription({});
-    renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });
-
-    fireEvent.click(continueButton());
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('paymentInitError'));
-  });
-
-  it('locks the controls while the checkout is being created', async () => {
-    let finish: (r: unknown) => void = () => {};
-    (global.fetch as jest.Mock).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-    renderStep({ initialPlan: 'pro', userEmail: 'ana@example.com' });
-
-    fireEvent.click(continueButton());
-
-    await waitFor(() => expect(screen.getByText('redirectingToMP')).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'back' })).toBeDisabled();
-    expect(screen.getByLabelText('payerEmailLabel')).toBeDisabled();
-
-    finish({ ok: true, json: async () => ({ initPoint: 'https://mp/checkout' }) });
-    await waitFor(() => expect(localStorage.getItem('onboarding_plan')).toBe('pro'));
-  });
-
-  it('renders boolean features as a tick or a dash', async () => {
-    const { container } = render(<Step3Plan onBack={jest.fn()} onNext={jest.fn()} />);
-    // trial tiene campaigns=0 (guion) y pro campaigns=1 (tilde)
-    await waitFor(() => expect(screen.getAllByText('-').length).toBeGreaterThan(0));
-    expect(container.querySelectorAll('svg').length).toBeGreaterThan(0);
+    await expect(startCheckout('pro', 'ana@example.com', '', t)).resolves.toEqual({ error: 'paymentInitError' });
   });
 });

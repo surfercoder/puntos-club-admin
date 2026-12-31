@@ -13,7 +13,7 @@ jest.mock('@/lib/supabase/admin', () => ({
 import { createCoupon, deleteCoupon } from '@/actions/dashboard/coupon/actions';
 
 const VALID = {
-  code: 'puntos2027', percent_off: '20', discount_months: '3',
+  code: 'puntos2027', percent_off: '20',
   plans: ['advance', 'pro'], starts_on: '2026-12-01', ends_on: '2026-12-31',
 };
 
@@ -29,7 +29,7 @@ describe('createCoupon', () => {
   it('inserts the normalized coupon', async () => {
     mockInsert.mockResolvedValueOnce({ error: null });
     expect(await createCoupon(VALID)).toEqual({});
-    expect(mockInsert).toHaveBeenCalledWith({ ...VALID, code: 'PUNTOS2027', percent_off: 20, discount_months: 3 });
+    expect(mockInsert).toHaveBeenCalledWith({ ...VALID, code: 'PUNTOS2027', percent_off: 20 });
   });
 
   it.each([

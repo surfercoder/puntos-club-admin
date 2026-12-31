@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
 
 /** Mismas claves que private.org_activation_steps. */
-const ACTIVATION_STEPS = ['rewards', 'mother_rule', 'branch', 'cashier'] as const;
+const ACTIVATION_STEPS = ['rewards', 'mother_rule', 'branch'] as const;
 type Step = (typeof ACTIVATION_STEPS)[number];
 
 type PendingOrg = {

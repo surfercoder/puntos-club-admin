@@ -1,33 +1,63 @@
 // Each step is exercised by its own suite; here they are stubs so the wizard's
 // navigation, persistence and hydration logic is what gets tested.
+// Positions follow the new order: 1 Plan, 2 Personal, 3 Business.
+jest.mock('@/components/onboarding/steps/step-3-plan', () => ({
+  Step3Plan: ({ onNext }: { onNext: (p: string) => void }) => (
+    <div data-testid="step-1">
+      <button type="button" onClick={() => onNext('trial')}>finish-1</button>
+      <button type="button" onClick={() => onNext('pro')}>finish-1-pro</button>
+    </div>
+  ),
+  PaymentFields: ({
+    payerEmail,
+    onPayerEmailChange,
+    onCouponCodeChange,
+  }: {
+    payerEmail: string;
+    onPayerEmailChange: (v: string) => void;
+    onCouponCodeChange: (v: string) => void;
+  }) => (
+    <div>
+      <span data-testid="payer-email">{payerEmail}</span>
+      <button type="button" onClick={() => onPayerEmailChange('pagos@example.com')}>set-payer</button>
+      <button type="button" onClick={() => onCouponCodeChange('PUNTOS')}>set-coupon</button>
+    </div>
+  ),
+}));
+jest.mock('@/components/onboarding/start-checkout', () => ({
+  startCheckout: (...args: unknown[]) => mockStartCheckout(...args),
+}));
 jest.mock('@/components/onboarding/steps/step-1-personal', () => ({
   Step1Personal: ({ onNext, completedData }: { onNext: (d: unknown) => void; completedData: unknown }) => (
-    <div data-testid="step-1">
-      <span data-testid="step-1-completed">{completedData ? 'yes' : 'no'}</span>
+    <div data-testid="step-2">
+      <span data-testid="step-2-completed">{completedData ? 'yes' : 'no'}</span>
       <button
         type="button"
         onClick={() => onNext({ firstName: 'Ana', lastName: 'Gómez', email: 'ana@example.com' })}
       >
-        finish-1
+        finish-2
       </button>
     </div>
   ),
 }));
 jest.mock('@/components/onboarding/steps/step-2-company', () => ({
-  Step2Company: ({ onNext, onBack }: { onNext: (d: unknown) => void; onBack: () => void }) => (
-    <div data-testid="step-2">
-      <button type="button" onClick={() => onNext({ org: { name: 'Kiosco Ana' } })}>
-        finish-2
-      </button>
-      <button type="button" onClick={onBack}>back-2</button>
-    </div>
-  ),
-}));
-jest.mock('@/components/onboarding/steps/step-3-plan', () => ({
-  Step3Plan: ({ onNext, onBack, userEmail }: { onNext: (p: string) => void; onBack: () => void; userEmail: string }) => (
+  Step2Company: ({
+    onNext,
+    onBack,
+    children,
+    submitLabel,
+  }: {
+    onNext: (d: unknown) => void;
+    onBack: () => void;
+    children?: React.ReactNode;
+    submitLabel?: React.ReactNode;
+  }) => (
     <div data-testid="step-3">
-      <span data-testid="step-3-email">{userEmail}</span>
-      <button type="button" onClick={() => onNext('pro')}>finish-3</button>
+      <span data-testid="step-3-label">{submitLabel}</span>
+      {children}
+      <button type="button" onClick={() => onNext({ org: { name: 'Kiosco Ana' } })}>
+        finish-3
+      </button>
       <button type="button" onClick={onBack}>back-3</button>
     </div>
   ),
@@ -83,7 +113,8 @@ jest.mock('@/components/onboarding/steps/step-5-qr', () => ({
   ),
 }));
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 
 import { OnboardingWizard } from '@/components/onboarding/onboarding-wizard';
@@ -98,6 +129,9 @@ import {
 } from '@/lib/onboarding-storage';
 
 const push = jest.fn();
+const mockStartCheckout = jest.fn();
+
+jest.mock('sonner', () => ({ toast: { error: jest.fn() } }));
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
@@ -115,10 +149,11 @@ describe('OnboardingWizard', () => {
     window.history.replaceState({}, '', '/owner/onboarding');
   });
 
-  it('starts on step 1 for a brand-new user', () => {
+  it('starts on the plan step for a brand-new user', () => {
     render(<OnboardingWizard />);
     expect(screen.getByTestId('step-1')).toBeInTheDocument();
-    expect(screen.getByTestId('step-1-completed')).toHaveTextContent('no');
+    click('finish-1');
+    expect(screen.getByTestId('step-2-completed')).toHaveTextContent('no');
   });
 
   it('clamps an out-of-range initial step into the wizard', () => {
@@ -136,7 +171,7 @@ describe('OnboardingWizard', () => {
     expect(screen.getByTestId('step-1')).toBeInTheDocument();
   });
 
-  it('keeps going when localStorage refuses to store the step 2 payload', () => {
+  it('keeps going when localStorage refuses to store the business payload', () => {
     const real = Storage.prototype.setItem;
     const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
       this: Storage,
@@ -149,9 +184,9 @@ describe('OnboardingWizard', () => {
 
     try {
       render(<OnboardingWizard />);
-      click('finish-1');
-      expect(() => click('finish-2')).not.toThrow();
-      expect(screen.getByTestId('step-3')).toBeInTheDocument();
+      advanceTo(3);
+      expect(() => click('finish-3')).not.toThrow();
+      expect(screen.getByTestId('step-4')).toBeInTheDocument();
     } finally {
       setItem.mockRestore();
     }
@@ -162,17 +197,20 @@ describe('OnboardingWizard', () => {
 
     click('finish-1');
     expect(screen.getByTestId('step-2')).toBeInTheDocument();
-    expect(localStorage.getItem('onboarding_first_name')).toBe('Ana');
-    expect(localStorage.getItem('onboarding_email')).toBe('ana@example.com');
+    expect(localStorage.getItem(LS_PLAN)).toBe('trial');
 
     click('finish-2');
     expect(screen.getByTestId('step-3')).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem(LS_STEP2) as string)).toEqual({ org: { name: 'Kiosco Ana' } });
-    expect(localStorage.getItem('onboarding_org_name')).toBe('Kiosco Ana');
+    expect(localStorage.getItem('onboarding_first_name')).toBe('Ana');
+    expect(localStorage.getItem('onboarding_email')).toBe('ana@example.com');
+    // Trial: no payment fields, plain "continue".
+    expect(screen.queryByTestId('payer-email')).not.toBeInTheDocument();
 
     click('finish-3');
     expect(screen.getByTestId('step-4')).toBeInTheDocument();
-    expect(localStorage.getItem(LS_PLAN)).toBe('pro');
+    expect(JSON.parse(localStorage.getItem(LS_STEP2) as string)).toEqual({ org: { name: 'Kiosco Ana' } });
+    expect(localStorage.getItem('onboarding_org_name')).toBe('Kiosco Ana');
+    expect(mockStartCheckout).not.toHaveBeenCalled();
 
     click('finish-4');
     expect(screen.getByTestId('step-5')).toBeInTheDocument();
@@ -205,7 +243,6 @@ describe('OnboardingWizard', () => {
   });
 
   it.each([
-    [2, 'back-2', 1],
     [3, 'back-3', 2],
     [4, 'back-4', 3],
     [5, 'back-5', 4],
@@ -218,22 +255,98 @@ describe('OnboardingWizard', () => {
     expect(screen.getByTestId(`step-${to}`)).toBeInTheDocument();
   });
 
-  it('passes the collected email down to the plan step', () => {
-    render(<OnboardingWizard />);
-    advanceTo(3);
-    expect(screen.getByTestId('step-3-email')).toHaveTextContent('ana@example.com');
-  });
+  describe('paid plan', () => {
+    const toPaidBusiness = () => {
+      render(<OnboardingWizard />);
+      click('finish-1-pro');
+      click('finish-2');
+    };
 
-  it('falls back to the server-supplied email for the plan step', () => {
-    render(
-      <OnboardingWizard
-        initialStep={3}
-        initialOrganizationId={1}
-        initialStep1Completed
-        initialUserInfo={null}
-      />,
-    );
-    expect(screen.getByTestId('step-3-email')).toHaveTextContent('');
+    beforeEach(() => {
+      mockStartCheckout.mockReset();
+      (toast.error as jest.Mock).mockClear();
+    });
+
+    it('shows the payment fields on the business step, prefilled with the account email', () => {
+      toPaidBusiness();
+      expect(screen.getByTestId('payer-email')).toHaveTextContent('ana@example.com');
+      expect(screen.getByTestId('step-3-label')).toHaveTextContent('continueWith');
+    });
+
+    it('falls back to an empty payer email when the account email is unknown', () => {
+      localStorage.setItem(LS_PLAN, 'pro');
+      render(<OnboardingWizard initialStep={3} initialStep1Completed />);
+      expect(screen.getByTestId('payer-email')).toHaveTextContent('');
+    });
+
+    it('saves the business data and leaves for Mercado Pago without advancing', async () => {
+      const href = window.location.href;
+      mockStartCheckout.mockResolvedValue({ initPoint: '#mp' });
+      toPaidBusiness();
+      click('set-payer');
+      click('set-coupon');
+
+      await act(async () => click('finish-3'));
+
+      expect(mockStartCheckout).toHaveBeenCalledWith('pro', 'pagos@example.com', 'PUNTOS', expect.any(Function));
+      expect(JSON.parse(localStorage.getItem(LS_STEP2) as string)).toEqual({ org: { name: 'Kiosco Ana' } });
+      expect(localStorage.getItem(LS_MAX_STEP)).toBe('4');
+      expect(screen.getByTestId('step-3')).toBeInTheDocument();
+      expect(screen.getByTestId('step-3-label')).toHaveTextContent('redirectingToMP');
+      expect(window.location.hash).toBe('#mp');
+      window.history.replaceState({}, '', href);
+    });
+
+    it('stays on the business step and toasts when the checkout fails', async () => {
+      mockStartCheckout.mockResolvedValue({ error: 'cupón inválido' });
+      toPaidBusiness();
+
+      await act(async () => click('finish-3'));
+
+      expect(toast.error).toHaveBeenCalledWith('cupón inválido');
+      expect(screen.getByTestId('step-3')).toBeInTheDocument();
+      expect(localStorage.getItem(LS_STEP2)).toBeNull();
+    });
+
+    it('locks step navigation while the checkout is pending', async () => {
+      mockStartCheckout.mockReturnValue(new Promise(() => {}));
+      toPaidBusiness();
+
+      await act(async () => click('finish-3'));
+
+      expect(screen.getByRole('button', { name: /steps\.plan/ })).toBeDisabled();
+    });
+
+    it('sends the user back through business when switching to a paid plan after it', () => {
+      render(<OnboardingWizard />);
+      advanceTo(4);
+      fireEvent.click(screen.getByRole('button', { name: /steps\.plan/ }));
+
+      click('finish-1-pro');
+
+      expect(localStorage.getItem(LS_MAX_STEP)).toBe('3');
+      expect(screen.getByRole('button', { name: /steps\.catalog/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /steps\.business/ })).toBeEnabled();
+    });
+
+    it('keeps the progress when re-picking the same paid plan', () => {
+      localStorage.setItem(LS_PLAN, 'pro');
+      localStorage.setItem(LS_MAX_STEP, '4');
+      render(<OnboardingWizard initialStep={1} />);
+
+      click('finish-1-pro');
+
+      expect(localStorage.getItem(LS_MAX_STEP)).toBe('4');
+    });
+
+    it('toasts a generic error when the checkout request throws', async () => {
+      mockStartCheckout.mockRejectedValue(new Error('offline'));
+      toPaidBusiness();
+
+      await act(async () => click('finish-3'));
+
+      expect(toast.error).toHaveBeenCalledWith('paymentInitError');
+    });
   });
 
   it('uses the server org name over the one collected in step 2', () => {
@@ -280,8 +393,8 @@ describe('OnboardingWizard step navigation guards', () => {
   it('locks every step past the first until it is reached', () => {
     render(<OnboardingWizard />);
 
-    expect(stepButton('steps.personalInfo')).toBeEnabled();
-    for (const label of ['steps.business', 'steps.plan', 'steps.catalog', 'steps.terms', 'steps.qr']) {
+    expect(stepButton('steps.plan')).toBeEnabled();
+    for (const label of ['steps.personalInfo', 'steps.business', 'steps.catalog', 'steps.terms', 'steps.qr']) {
       expect(stepButton(label)).toBeDisabled();
     }
   });
@@ -290,8 +403,8 @@ describe('OnboardingWizard step navigation guards', () => {
     render(<OnboardingWizard />);
     advanceTo(3);
 
-    expect(stepButton('steps.business')).toBeEnabled();
-    fireEvent.click(stepButton('steps.business'));
+    expect(stepButton('steps.personalInfo')).toBeEnabled();
+    fireEvent.click(stepButton('steps.personalInfo'));
     expect(screen.getByTestId('step-2')).toBeInTheDocument();
   });
 
@@ -304,15 +417,16 @@ describe('OnboardingWizard step navigation guards', () => {
     expect(stepButton('steps.qr')).toBeEnabled();
   });
 
-  it('unlocks step 2 from the server-side completion flag alone', () => {
+  it('unlocks personal info and business from the server-side completion flag alone', () => {
     render(<OnboardingWizard initialStep1Completed />);
+    expect(stepButton('steps.personalInfo')).toBeEnabled();
     expect(stepButton('steps.business')).toBeEnabled();
   });
 
   it('accepts an existing organization in place of locally collected step 2 data', () => {
     localStorage.setItem(LS_MAX_STEP, '4');
     render(<OnboardingWizard initialOrganizationId={7} initialStep={4} initialStep1Completed />);
-    expect(stepButton('steps.plan')).toBeEnabled();
+    expect(stepButton('steps.catalog')).toBeEnabled();
   });
 });
 
@@ -350,17 +464,17 @@ describe('OnboardingWizard hydration from localStorage', () => {
     localStorage.setItem('onboarding_first_name', 'Ana');
     localStorage.setItem('onboarding_email', 'ana@example.com');
     localStorage.setItem(LS_MAX_STEP, '3');
-    localStorage.setItem(LS_STEP2, JSON.stringify({ org: { name: 'Kiosco' } }));
+    localStorage.setItem(LS_PLAN, 'pro');
 
     render(<OnboardingWizard initialStep={3} initialStep1Completed />);
 
-    expect(screen.getByTestId('step-3-email')).toHaveTextContent('ana@example.com');
+    expect(screen.getByTestId('payer-email')).toHaveTextContent('ana@example.com');
   });
 
   it('ignores a stored name block that has neither first name nor email', () => {
     localStorage.setItem('onboarding_last_name', 'Gómez');
-    render(<OnboardingWizard />);
-    expect(screen.getByTestId('step-1-completed')).toHaveTextContent('no');
+    render(<OnboardingWizard initialStep={2} />);
+    expect(screen.getByTestId('step-2-completed')).toHaveTextContent('no');
   });
 
   it('falls back to the standalone org name key when step 2 was never saved', () => {

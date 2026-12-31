@@ -1,8 +1,8 @@
-import { addMonths, couponIdFromExternalRef, findUsableCoupon } from '@/lib/mercadopago/coupon';
+import { couponEndsAt, couponIdFromExternalRef, findUsableCoupon } from '@/lib/mercadopago/coupon';
 import { couponAmount } from '@/lib/plans/config';
 
 const ROW = {
-  id: 9, code: 'PUNTOS2027', percent_off: 20, discount_months: 3,
+  id: 9, code: 'PUNTOS2027', percent_off: 20,
   plans: ['advance'], starts_on: '2026-12-01', ends_on: '2026-12-31',
 };
 
@@ -26,7 +26,7 @@ describe('findUsableCoupon', () => {
   it('normalizes the code and returns the coupon', async () => {
     const { admin, codeEq } = makeAdmin(ROW);
     expect(await findUsableCoupon(admin, ' puntos2027 ', 'advance', 42, NOW)).toEqual({
-      coupon: { id: 9, code: 'PUNTOS2027', percent_off: 20, discount_months: 3 },
+      coupon: { id: 9, code: 'PUNTOS2027', percent_off: 20, ends_on: '2026-12-31' },
     });
     expect(codeEq).toHaveBeenCalledWith('code', 'PUNTOS2027');
   });
@@ -75,9 +75,8 @@ describe('couponAmount', () => {
   });
 });
 
-describe('addMonths', () => {
-  it('recorta al último día del mes destino y respeta el día común', () => {
-    expect(addMonths(new Date(2027, 0, 31), 1)).toEqual(new Date(2027, 1, 28));
-    expect(addMonths(new Date(2027, 0, 15, 10), 3)).toEqual(new Date(2027, 3, 15, 10));
+describe('couponEndsAt', () => {
+  it('cierra al terminar el "Válido hasta" en Argentina (00:00 AR del día siguiente)', () => {
+    expect(couponEndsAt('2026-12-31')).toEqual(new Date('2027-01-01T03:00:00Z'));
   });
 });

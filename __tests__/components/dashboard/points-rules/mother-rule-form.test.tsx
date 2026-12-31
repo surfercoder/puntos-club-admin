@@ -72,6 +72,7 @@ describe('MotherRuleForm', () => {
         rule_type: 'fixed_amount',
         config: { points_per_dollar: 2 },
         is_default: true,
+        is_active: true,
         branch_id: undefined,
       }),
     );
@@ -151,6 +152,18 @@ describe('MotherRuleForm', () => {
   it('cannot deactivate a rule that is already off', () => {
     render(<MotherRuleForm branches={branches} rule={{ ...rule, isActive: false }} />);
     expect(screen.getByRole('button', { name: /deactivate/ })).toBeDisabled();
+  });
+
+  it('saving a rule that is off turns it back on', async () => {
+    render(<MotherRuleForm branches={branches} rule={{ ...rule, isActive: false }} />);
+    fireEvent.click(screen.getByRole('button', { name: /saveChanges/ }));
+
+    await waitFor(() =>
+      expect(updatePointsRule).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ is_active: true }),
+      ),
+    );
   });
 
   it('surfaces a save error and stays on the page', async () => {

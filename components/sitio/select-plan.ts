@@ -7,7 +7,7 @@ export function trackRegistroIniciado(plan: PlanType) {
   trackEvent("registro_iniciado", { plan, origen: location.pathname === "/planes" ? "planes" : "home" });
 }
 
-/** El paso 3 del onboarding lee LS_PLAN: el plan elegido acá llega preseleccionado. */
+/** El paso 1 del onboarding (el plan) lee LS_PLAN: el plan elegido acá llega preseleccionado. */
 export function selectPlan(plan: PlanType, push: (href: string) => void) {
   trackRegistroIniciado(plan);
   try {

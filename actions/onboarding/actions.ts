@@ -489,7 +489,16 @@ export async function completeOnboarding(input: {
       }
     }
 
-    // ── 11. Aviso interno para postventa (no bloquea ni rompe el alta) ──────
+    // ── 11. Bienvenida en la campanita: una sola vez, porque el reintento
+    // idempotente vuelve antes de llegar acá. Si falla, el alta sigue. ──────
+    await adminClient.from('platform_message').insert({
+      organization_id: organizationId,
+      sender_id: null,
+      from_platform: true,
+      body: '¡Bienvenidos a Puntos Club! Gracias por ser uno de nuestros primeros clientes. Te presentamos el panel de notificaciones: aquí publicaremos todas las herramientas nuevas.',
+    });
+
+    // ── 12. Aviso interno para postventa (no bloquea ni rompe el alta) ──────
     const { org, address, branch } = input.step2;
     after(() =>
       notifyNewClub({

@@ -131,6 +131,16 @@ describe('completeOnboarding', () => {
       .mockReturnValueOnce({ data: { id: 20 }, error: null });
     await completeOnboarding({ step2: step2Data });
     expect(mockNotifyNewClub).not.toHaveBeenCalled();
+    expect(mockSupabase.from).not.toHaveBeenCalledWith('platform_message');
+  });
+
+  it('leaves the welcome message in the notification panel once', async () => {
+    await completeOnboarding({ step2: step2Data });
+    expect(mockSupabase.from).toHaveBeenCalledWith('platform_message');
+    expect(mockSupabase.insert).toHaveBeenCalledWith(expect.objectContaining({
+      organization_id: 1, sender_id: null, from_platform: true,
+      body: expect.stringContaining('Bienvenidos a Puntos Club'),
+    }));
   });
 
   it('should return error on org creation failure', async () => {

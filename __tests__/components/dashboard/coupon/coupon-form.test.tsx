@@ -20,7 +20,6 @@ jest.mock('@/components/dashboard/shared/confirm-delete-dialog', () => ({
 function fill() {
   fireEvent.change(screen.getByLabelText('fields.code'), { target: { value: 'P27' } });
   fireEvent.change(screen.getByLabelText('fields.percentOff'), { target: { value: '20' } });
-  fireEvent.change(screen.getByLabelText('fields.discountMonths'), { target: { value: '3' } });
   fireEvent.change(screen.getByLabelText('fields.startsOn'), { target: { value: '2026-12-01' } });
   fireEvent.change(screen.getByLabelText('fields.endsOn'), { target: { value: '2026-12-31' } });
   fireEvent.submit(screen.getByRole('button', { name: 'createButton' }).closest('form')!);
@@ -35,7 +34,7 @@ describe('CouponForm', () => {
     fill();
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('created'));
     expect(mockCreate).toHaveBeenCalledWith({
-      code: 'P27', percent_off: '20', discount_months: '3',
+      code: 'P27', percent_off: '20',
       starts_on: '2026-12-01', ends_on: '2026-12-31', plans: ['advance', 'pro'],
     });
   });

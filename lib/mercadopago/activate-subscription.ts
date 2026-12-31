@@ -3,7 +3,7 @@ import { getMercadoPagoClient } from '@/lib/mercadopago/client';
 import { PROMO_MONTHS } from '@/lib/plans/config';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { changeOrgPlan } from '@/lib/platform-alerts';
-import { addMonths, couponIdFromExternalRef } from '@/lib/mercadopago/coupon';
+import { couponEndsAt, couponIdFromExternalRef } from '@/lib/mercadopago/coupon';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -33,22 +33,21 @@ export async function activateSubscription(
 ) {
   await changeOrgPlan(admin, organizationId, plan);
 
-  // Recién acá el cupón cuenta como usado y arrancan sus meses (.is null: una
-  // re-verificación no los reinicia).
+  // Recién acá el cupón cuenta como usado (.is null: una re-verificación no lo
+  // vuelve a escribir). El descuento dura hasta su ends_on.
   const couponId = couponIdFromExternalRef(externalReference);
   if (couponId) {
     const { data: coupon } = await admin
       .from('coupon')
-      .select('discount_months')
+      .select('ends_on')
       .eq('id', couponId)
       .maybeSingle();
     if (coupon) {
-      const couponEndsAt = addMonths(new Date(), coupon.discount_months);
       await admin
         .from('subscription')
         .update({
           coupon_id: couponId,
-          coupon_ends_at: couponEndsAt.toISOString(),
+          coupon_ends_at: couponEndsAt(coupon.ends_on).toISOString(),
           ...(amount ? { amount } : {}),
         })
         .eq('mp_preapproval_id', preapprovalId)

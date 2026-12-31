@@ -19,7 +19,7 @@ export default async function CouponPage() {
 
   const { data, error } = await supabase
     .from('coupon')
-    .select('id, code, percent_off, discount_months, plans, starts_on, ends_on, subscription(count)')
+    .select('id, code, percent_off, plans, starts_on, ends_on, subscription(count)')
     .order('created_at', { ascending: false });
 
   if (error) return <div>{t('error')}</div>;
@@ -39,7 +39,6 @@ export default async function CouponPage() {
             columns={[
               { label: t('fields.code') },
               { label: t('fields.percentOff') },
-              { label: t('fields.discountMonths') },
               { label: t('fields.plans') },
               { label: t('validity') },
               { label: t('uses') },
@@ -52,7 +51,6 @@ export default async function CouponPage() {
                 <TableRow key={c.id}>
                   <TableCell className="font-mono font-medium">{c.code}</TableCell>
                   <TableCell>{c.percent_off}%</TableCell>
-                  <TableCell>{c.discount_months}</TableCell>
                   <TableCell className="space-x-1">
                     {(c.plans as string[]).map((p) => (
                       <Badge key={p} variant="secondary">{t(`plans.${p}`)}</Badge>
@@ -67,7 +65,7 @@ export default async function CouponPage() {
               ))
             ) : (
               <TableRow>
-                <TableCell className="py-4 text-center" colSpan={7}>{t('empty')}</TableCell>
+                <TableCell className="py-4 text-center" colSpan={6}>{t('empty')}</TableCell>
               </TableRow>
             )}
           </TableBody>

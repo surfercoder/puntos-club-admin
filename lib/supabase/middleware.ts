@@ -141,7 +141,7 @@ export async function updateSession(request: NextRequest) {
     // acá mataba la sesión con un simple prefetch de "Iniciar sesión" del header
     // (/auth/login → /dashboard) y el paso final fallaba con "No hay una sesión activa".
     if (!data && user.user_metadata?.onboarding) {
-      return redirectTo("/owner/onboarding", "?step=2");
+      return redirectTo("/owner/onboarding", "?step=3");
     }
     const role = (data?.role as unknown as { name: string } | null)?.name;
     if (!role || !ADMIN_PORTAL_ROLES.includes(role)) {

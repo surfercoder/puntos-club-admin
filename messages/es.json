@@ -2306,10 +2306,6 @@
           "branch": {
             "done": "Sucursal creada",
             "pending": "Sucursal pendiente"
-          },
-          "cashier": {
-            "done": "Cajero creado",
-            "pending": "Cajero pendiente"
           }
         }
       },
@@ -2397,7 +2393,6 @@
       "fields": {
         "code": "Código",
         "percentOff": "% de descuento",
-        "discountMonths": "Meses de descuento",
         "plans": "Planes",
         "startsOn": "Válido desde",
         "endsOn": "Válido hasta"
@@ -2408,7 +2403,7 @@
       },
       "validity": "Vigencia",
       "uses": "Clubes que lo usaron",
-      "help": "El % se descuenta de lo que el club pagaría ese mes (encima del 50% de promo) durante los meses indicados. 100% = gratis esos meses. Un uso por club.",
+      "help": "El % se descuenta de lo que el club pagaría ese mes (encima del 50% de promo) hasta la fecha “Válido hasta” inclusive. 100% = gratis hasta esa fecha. Un uso por club.",
       "createButton": "Crear cupón",
       "created": "Cupón creado",
       "deleted": "Cupón eliminado",
@@ -2625,16 +2620,16 @@
       "safeTitle": "Tus datos están seguros",
       "safeBody": "En Puntos Club cuidamos tu información con tecnología de nivel bancario.",
       "messages": {
-        "step1": "Te voy a acompañar en cada paso para que configures tu club de puntos de la mejor manera. Empecemos con tu información personal.",
-        "step2": "Contanos sobre tu negocio para que podamos ayudarte a crear experiencias increíbles para tus clientes.",
-        "step3": "Elegí el plan que mejor se adapte al tamaño y objetivos de tu organización. Siempre podrás cambiarlo más adelante.",
-        "step4": "Los premios son el corazón de tu programa de fidelización. Ofrecé productos y experiencias que tus clientes realmente amen.",
-        "step6": "¡Tu negocio está listo! Compartí tu QR para que tus clientes te sigan y acumulen puntos en cada compra."
+        "personalInfo": "Te voy a acompañar en cada paso para que configures tu club de puntos de la mejor manera. Empecemos con tu información personal.",
+        "business": "Contanos sobre tu negocio para que podamos ayudarte a crear experiencias increíbles para tus clientes.",
+        "plan": "Elegí el plan que mejor se adapte al tamaño y objetivos de tu organización. Siempre podrás cambiarlo más adelante.",
+        "catalog": "Los premios son el corazón de tu programa de fidelización. Ofrecé productos y experiencias que tus clientes realmente amen.",
+        "qr": "¡Tu negocio está listo! Compartí tu QR para que tus clientes te sigan y acumulen puntos en cada compra."
       },
       "tips": {
-        "step2": "Usá tu logo y datos reales. Así tu club se verá más profesional y generás confianza desde el inicio.",
-        "step3": "Si estás empezando, el Plan Trial es ideal para probar todas las funcionalidades sin costo durante 3 meses.",
-        "step4": "Podés editar o agregar nuevos premios en cualquier momento desde el panel."
+        "business": "Usá tu logo y datos reales. Así tu club se verá más profesional y generás confianza desde el inicio.",
+        "plan": "Si estás empezando, el Plan Trial es ideal para probar todas las funcionalidades sin costo durante 3 meses.",
+        "catalog": "Podés editar o agregar nuevos premios en cualquier momento desde el panel."
       }
     }
   },
